@@ -2,7 +2,7 @@
 
 **Agent:** 2 (Project structure)
 **Date:** 2026-12-16
-**Branch / last commit:** port-to-pc @ the commit that adds this file. Last code commit: `f88798e`.
+**Branch / last commit:** port-to-pc. Last code commit: `f88798e`. This file reached the branch in docs-only commits made through ChatGPT, not from my session, because my session could not push (see Gotchas, "Pushing when your session is blocked").
 **Android build status:** green on CI. Command: `gradle :androidApp:assembleDebug --no-daemon` (JDK 17, Gradle 8.10.2) in the "Android build check" workflow, on `f88798e`. The owner read the run and reported green. **Desktop build check** is green on `f88798e` too (run #2; `./gradlew :shared:desktopTest :desktopApp:compileKotlin --no-daemon`). I could not build locally: no Android SDK, and the Gradle, Maven and Google hosts return HTTP 403 in my environment. I also could not read the runs myself (GitHub API blocked for the session), so both results come from the owner.
 
 CI history for this work: Desktop #1 (`c634f9b`) failed with "Compose Compiler requires the Compose Runtime to be on the class path" for `:shared:compileKotlinDesktop`. `f88798e` fixed it (see Decisions). Desktop #2 passed.
@@ -67,8 +67,27 @@ Needs JDK 17. **Every Gradle task needs an Android SDK**, desktop ones too (see 
 - **Extra source set `jvmCommonMain`** (Android + desktop), declared in `shared/build.gradle.kts`, so OkHttp and `java.*` code can be shared without a Ktor rewrite. Not used yet; no directory exists for it. Agent 3 may ignore it.
 - **Desktop check is its own workflow,** so a red run says which side broke. Agent 7 may merge it into theirs.
 - **`android-build.yml` still uses the installed Gradle 8.10.2, not the wrapper.** Same version; the desktop check uses the wrapper, so a green run there also proves the wrapper.
+- **The handoff was delivered through ChatGPT (it has access to the owner's GitHub),** because my session's push was refused. Rejected: putting the token in a remote URL or pushing through the API to get past the refusal (the block is a session setting, not an error to work around), and leaving the handoff unpushed (the pipeline needs it on the branch).
 
 ## Gotchas
+- **Pushing when your session is blocked (what happened to me, and the workaround).**
+  - **What happened:** in my session `git clone` and `git fetch` worked, but `git push` was refused by the session's git proxy ("Freayan/megu-phone is not in this session's authorized repository set"). A token pasted into the chat did not change that, and I did not try to get around the proxy. The GitHub API was blocked too ("access not enabled for this session"), so I could not read CI runs, and `add_repo` failed ("link your GitHub account"). The three code commits (`d5bf2c6`, `c634f9b`, `f88798e`) were already on the branch when my session started; only the handoff needed a route.
+  - **What we did:** I committed the handoff locally (`49bb147`, never pushed), exported it with `git format-patch -1 <sha> --stdout > name.patch`, and sent the owner the patch and the plain file. The owner gave the file to ChatGPT with a written instruction: add this one file at this path on `port-to-pc`, with this commit message; change nothing else (not `update.zip`, `project.zip` or `apply-update.yml`); no force-push; stop if the file already exists or the branch is not writable; report the SHA. ChatGPT committed it as `cf206c8`, then `121054e` ("match handoff to attached source"). Both are authored by the owner's account (`Freayan`), not `Claude`.
+  - **How I checked it:** `git fetch` (reading still worked), then: only `docs/handoff/02-structure.md` changed since `f88798e`, the three protected paths are untouched, the content equals my file except for the final newline, and no token text is in it. I then ran `git reset --hard origin/port-to-pc` in my clone, because my local copy of the commit was never pushed and ChatGPT's copy replaced it. Do not reset if you have unpushed work you still need.
+  - **Limits:** this was tried only for one new text file. It was not tried for code, binary files or several files at once; for those the owner may have to apply the patch (`git am name.patch`) and push it themselves. A push that changes code still triggers both CI checks, so you still ask the owner for green or red (README rule 3).
+  - **The instruction the owner gave ChatGPT** (with the patch's plain file attached; reuse it, changing the path, file name and message):
+
+    ```
+    Please add one new file to my GitHub repo Freayan/megu-phone, on the branch port-to-pc (not main).
+    - Path: docs/handoff/02-structure.md
+    - Content: exactly the attached file 02-structure.md, unchanged
+    - Commit message: agent2: handoff for Agent 3 (project structure)
+    - Commit straight to port-to-pc.
+    Rules: change nothing else and touch no other branch (in particular not update.zip, project.zip or
+    .github/workflows/apply-update.yml: a push that changes them publishes a release). No force-push, no
+    history rewrite. If the file already exists, or you can't write to port-to-pc, stop and tell me instead
+    of using another branch. When done, tell me the commit SHA.
+    ```
 - **Desktop builds need an Android SDK.** `:shared` applies the Android library plugin, so Gradle configures Android even for `:desktopApp:run`. This is why `desktop-build.yml` accepts the SDK licences. A Windows machine without the SDK will fail at configuration. Agent 7 decides: document the SDK as a prerequisite, or make the Android plugin conditional. I did neither.
 - **CI cancels the older run on the same branch** (`concurrency` with `cancel-in-progress`). After a quick second push, read the run for your last commit.
 - **Docs-only pushes trigger neither check** (`docs/**` and `*.md` are ignored). Pushes that touch `update.zip`, `project.zip` or `apply-update.yml` publish a "Phone build" release: don't (README rule 9).
@@ -84,4 +103,4 @@ Needs JDK 17. **Every Gradle task needs an Android SDK**, desktop ones too (see 
 2. Optionally open the desktop window once (`./gradlew :desktopApp:run`) and tell the owner whether it matches "Done".
 3. Move the data layer in small steps, starting from `shared/src/androidMain/kotlin/com/megu/phone/data/`. `Models.kt` is already in `commonMain`. Add the dependencies you need to `shared/build.gradle.kts` (`commonMain`, `androidMain` or the `jvmCommonMain` group). Leave the existing `androidMain` dependency list as it is.
 4. Keep `:shared`'s namespace, the `applicationId` and the signing block as they are.
-5. Do not touch `update.zip`, `project.zip` or `apply-update.yml`. After each push, read both checks before you go on.
+5. Do not touch `update.zip`, `project.zip` or `apply-update.yml`. After each push, read both checks before you go on. If your push is refused, see "Pushing when your session is blocked" under Gotchas.
