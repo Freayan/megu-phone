@@ -45,6 +45,19 @@ kotlin {
             //   ./gradlew :androidApp:dependencies --configuration debugRuntimeClasspath
             // before adding more org.jetbrains.compose artifacts here.
             implementation(compose.runtime)
+
+            // JSON element tree (JsonObject, JsonArray...) for the data layer. It replaces
+            // org.json, which only exists on Android. See data/JsonCompat.kt.
+            implementation(libs.kotlinx.serialization.json)
+        }
+
+        // The data layer's JVM code (OkHttp, java.io...), shared by Android and desktop. The
+        // set is created by the hierarchy template above and has no generated accessor, so it
+        // is found by name.
+        sourceSets.matching { it.name == "jvmCommonMain" }.all {
+            dependencies {
+                implementation(libs.okhttp)
+            }
         }
 
         // Common tests run on the JVM with ./gradlew :shared:desktopTest.
