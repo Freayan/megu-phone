@@ -1,5 +1,7 @@
 # Brief: Agent 1 (Recon)
 
+> **Start here:** read `docs/handoff/README.md` and `docs/handoff/TEMPLATE.md`.
+
 ## Project
 `megu-phone` is an Android app (Kotlin, Jetpack Compose, Material 3) for browsing and
 watching anime via meguanime.com, AniList and a Supabase backend. The goal of this
