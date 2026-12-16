@@ -169,3 +169,13 @@ Only `data/Models.kt` has no Android-only hits, so it is the one file that could
 3. Choose the module layout (your brief). If you rename `app`, record the effect on the phone flow under "Decisions and why".
 4. Keep the three workflow paths untouched; note under "Gotchas" anything the new layout would break in the workflow (brief item 6).
 5. Move files only. Start with `data/Models.kt`, the one file with no Android-only hits; everything else stays in `androidMain` until Agents 3 and 4.
+
+## Addendum (2026-12-16, added after the handoff above)
+A build-only CI workflow now exists: `.github/workflows/android-build.yml` ("Android build check").
+
+- It runs on every push to `port-to-pc` that changes more than docs, and on manual dispatch. It builds the tree with `gradle :app:assembleDebug --no-daemon` (JDK 17, Gradle 8.10.2) on GitHub's servers, so it does not need the hosts that were blocked for me.
+- It extracts the debug key from `project.zip` on the build machine only, publishes no release, uploads no APK and uses no secrets (the app builds without `MEGU_APP_KEY`).
+- Its first run on the current tree is the baseline for "does Android build?". I could not read that result. Treat it as unknown until you or the owner have seen it. If it is red, record the failure text under "Not done" and do not guess a fix beyond what the build needs.
+- If you rename the Android module, change `GRADLE_TASK` and `KEYSTORE_DIR` at the top of that workflow in the same commit.
+- This replaces "CI today: it builds the zips, not the tree" for checking the tree. The phone-update flow (`apply-update.yml`) is unchanged and still builds the zips.
+- The README now has the matching rules (3, 8 and 9).

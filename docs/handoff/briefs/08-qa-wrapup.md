@@ -18,8 +18,8 @@ leave an honest picture of the state of the port.
    with no internet; persistence across restarts; window resize, fullscreen, keyboard.
 2. Fix bugs you find, in small scoped changes. Anything bigger goes to the follow-up
    list with a severity.
-3. Regression: Android debug build is green, installs over the previous build (same
-   signing), and runs.
+3. Regression: Android debug build is green (the latest "Android build check" run is the
+   evidence), installs over the previous build (same signing), and runs.
 4. Clean up: remove debug code, placeholder dialogs, unused dependencies and stale
    TODOs. Rewrite the top-level `README.md`: what the app is, how to build and run
    Android and desktop, and how to cut a desktop release. Keep `docs/handoff/`.

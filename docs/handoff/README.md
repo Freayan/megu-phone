@@ -35,6 +35,14 @@ All handoff files live in `docs/handoff/`. Use `TEMPLATE.md` for the format.
    anything. If it does not match the handoff, fix it or record the mismatch.
 3. The Android build stays green at every commit you push. Use the build command
    recorded by Agent 1 (and Agent 2, once the modules are renamed).
+   The **Android build check** workflow (`.github/workflows/android-build.yml`) builds the
+   tree on every push to `port-to-pc` that changes more than docs. It is the reference
+   build when your own environment cannot reach the Gradle, Maven and Google hosts. After
+   pushing, look at that run in the GitHub Actions tab (the failure text is on the run
+   summary page). If you cannot read it yourself, ask the owner for "green" or "red" plus
+   the failure text, and wait for the answer before going on. If you rename the Android
+   module, update `GRADLE_TASK` and `KEYSTORE_DIR` at the top of that workflow in the same
+   commit. It publishes nothing and uses no secrets; keep it that way.
 4. The briefs were written before anyone looked at the real source. Handoffs describe
    reality. If a handoff contradicts your brief, the handoff wins; record the deviation
    under "Decisions and why".
@@ -43,6 +51,9 @@ All handoff files live in `docs/handoff/`. Use `TEMPLATE.md` for the format.
 6. Never put tokens, passwords or keys in the repo or in a handoff.
 7. Your handoff file is the last commit of your work. You are not done until it is
    committed.
-8. If you are blocked (cannot build, missing tool, or a decision only the owner can
-   make), stop. Write the handoff with the blocker spelled out under "Not done". Do not
-   guess on anything that changes how the product behaves.
+8. If you are blocked (cannot build locally and the CI build check cannot confirm it
+   either, missing tool, or a decision only the owner can make), stop. Write the handoff
+   with the blocker spelled out under "Not done". Do not guess on anything that changes
+   how the product behaves.
+9. Never change `update.zip`, `project.zip` or `.github/workflows/apply-update.yml` on this
+   branch. A push that touches them builds and publishes a "Phone build" release.
