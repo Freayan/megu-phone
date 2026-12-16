@@ -3,7 +3,7 @@
 **Agent:** 4 (UI port)
 **Date:** 2026-12-16
 **Branch / last commit:** port-to-pc @ (see commit)
-**Android build status:** pending CI. Local Gradle did not run on this device; CI verification is pending.
+**Android build status:** green in GitHub Actions via `gradle :androidApp:assembleDebug --no-daemon --stacktrace`; desktop build and shared tests are green via `./gradlew :shared:desktopTest :desktopApp:compileKotlin --no-daemon --stacktrace`. Local Gradle did not run on this device.
 
 ## Done
 
@@ -18,7 +18,7 @@
 - No `PlayerLauncher` boundary has been implemented; Android player launches still use `PlayerActivity` directly. Desktop player placeholder/dialog and resolved stream URL are not implemented.
 - Voice search has not been gated by platform capability. Discord and Downloads remain Android-only and desktop routes are not yet provided.
 - Coil imports and image loading have not been migrated to Coil 3. Profile URI/clipboard handling, navigation API migration, desktop insets/back handling, and common UI tests remain outstanding.
-- Local Gradle did not run on this device. CI must verify Android/desktop compilation and tests. Real desktop window and image rendering still need a human display check.
+- Local Gradle did not run on this device. CI verified Android compilation, desktop compilation, and shared tests. Real desktop window and image rendering still need a human display check.
 
 ## How to build and run
 
