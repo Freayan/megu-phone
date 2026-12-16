@@ -1,6 +1,7 @@
 package com.megu.phone.ui
 
 import com.megu.phone.generated.resources.Res
+import com.megu.phone.generated.resources.*
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

@@ -1,6 +1,7 @@
 package com.megu.phone.ui
 
 import com.megu.phone.generated.resources.Res
+import com.megu.phone.generated.resources.*
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

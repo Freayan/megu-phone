@@ -1,6 +1,7 @@
 package com.megu.phone.ui
 
 import com.megu.phone.generated.resources.Res
+import com.megu.phone.generated.resources.*
 
 import com.megu.phone.data.AppSettings
 import androidx.compose.ui.graphics.graphicsLayer

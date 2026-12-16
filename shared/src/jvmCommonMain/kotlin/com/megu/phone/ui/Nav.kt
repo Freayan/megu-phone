@@ -1,6 +1,7 @@
 package com.megu.phone.ui
 
 import com.megu.phone.generated.resources.Res
+import com.megu.phone.generated.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 
 import androidx.compose.animation.slideOutVertically
