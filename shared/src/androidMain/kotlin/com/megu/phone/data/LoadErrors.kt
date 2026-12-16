@@ -1,7 +1,6 @@
 package com.megu.phone.data
 
 import okhttp3.Response
-import org.json.JSONException
 import java.io.IOException
 
 /** The server answered, but with an error status (401, 404, 429, 503, ...). */
@@ -73,7 +72,7 @@ fun classifyFailure(e: Throwable, online: Boolean = NetworkMonitor.online): Load
             else -> LoadProblem.Unexpected
         }
         is BadResponseException -> LoadProblem.Temporary
-        is JSONException -> LoadProblem.Temporary
+        is JsonException -> LoadProblem.Temporary
         // UnknownHostException, SocketTimeoutException, ConnectException, SSL and reset errors
         // are all IOExceptions that did not come with a server answer.
         is IOException -> if (online) LoadProblem.Temporary else LoadProblem.Offline

@@ -1,7 +1,8 @@
 package com.megu.phone.data
 
-import android.util.Log
+import com.megu.phone.platform.Log
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.json.JsonObject
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Interceptor
@@ -10,7 +11,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
-import org.json.JSONObject
 import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder
@@ -230,7 +230,7 @@ object TvResolver {
     fun reportStat(source: String?, kind: String) {
         if (source.isNullOrBlank()) return
         try {
-            val body = JSONObject().put("source", source).put("kind", kind).toString()
+            val body = JsonBuilder().put("source", source).put("kind", kind).toString()
                 .toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url("${API}src-stat").post(body).build()
             http.newCall(req).enqueue(object : Callback {
@@ -302,7 +302,7 @@ object TvResolver {
     // ------------------------------------------------------------------ http
 
     /** GET and parse JSON. Anything that goes wrong (status, timeout, bad JSON) is just null. */
-    private suspend fun getJson(url: String, timeoutMs: Long): JSONObject? =
+    private suspend fun getJson(url: String, timeoutMs: Long): JsonObject? =
         suspendCancellableCoroutine { cont ->
             val call: Call = try {
                 http.newBuilder()
@@ -320,12 +320,12 @@ object TvResolver {
                 }
 
                 override fun onResponse(call: Call, response: Response) {
-                    var parsed: JSONObject? = null
+                    var parsed: JsonObject? = null
                     try {
                         response.use { r ->
                             if (r.isSuccessful) {
                                 val text = r.body?.string()
-                                if (text != null) parsed = JSONObject(text)
+                                if (text != null) parsed = parseJsonObject(text)
                             }
                         }
                     } catch (e: Exception) {
@@ -338,7 +338,7 @@ object TvResolver {
 
     // ----------------------------------------------------------------- parse
 
-    private fun parse(resolver: String, json: JSONObject): TvResult? {
+    private fun parse(resolver: String, json: JsonObject): TvResult? {
         var source = json.optString("source", "")
         if (source.isBlank() || source == "null") {
             source = json.optJSONArray("sources")?.optJSONObject(0)?.optString("source", "") ?: ""
@@ -382,7 +382,7 @@ object TvResolver {
         )
     }
 
-    private fun window(o: JSONObject?): TvWindow? {
+    private fun window(o: JsonObject?): TvWindow? {
         if (o == null) return null
         val end = o.optDouble("end", 0.0)
         return if (end > 0) TvWindow(o.optDouble("start", 0.0), end) else null

@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import com.megu.phone.storage.KeyValueStore
 import com.megu.phone.storage.StoreFactory
 import com.megu.phone.storage.StoreNames
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 
 /**
  * The status a show has in My List. The text values are exactly what meguanime.com stores,
@@ -98,7 +98,7 @@ object MyList {
         val raw = store().getString(key(), null) ?: return emptyList()
         if (raw == cachedRaw) return cachedList
         val parsed = try {
-            val arr = JSONArray(raw)
+            val arr = parseJsonArray(raw)
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 val oldMeta = o.optString("meta")
@@ -206,9 +206,9 @@ object MyList {
     }
 
     private fun save(list: List<SavedAnime>) {
-        val arr = JSONArray()
+        val items = ArrayList<JsonElement>()
         for (e in list) {
-            val o = JSONObject()
+            val o = JsonBuilder()
                 .put("id", e.id)
                 .put("title", e.title)
                 .put("cover", e.cover ?: "")
@@ -216,9 +216,9 @@ object MyList {
                 .put("ts", e.addedAt)
                 .put("status", e.status)
             if (e.score != null) o.put("score", e.score)
-            arr.put(o)
+            items.add(o.build())
         }
-        store().edit().putString(key(), arr.toString()).apply()
+        store().edit().putString(key(), JsonArray(items).toString()).apply()
         version++
     }
 }
@@ -239,7 +239,7 @@ object SearchHistory {
     fun all(): List<String> {
         val raw = store().getString(key(), null) ?: return emptyList()
         return try {
-            val arr = JSONArray(raw)
+            val arr = parseJsonArray(raw)
             (0 until arr.length()).map { arr.getString(it) }
         } catch (e: Exception) {
             emptyList()
@@ -262,8 +262,6 @@ object SearchHistory {
     }
 
     private fun save(list: List<String>) {
-        val arr = JSONArray()
-        for (s in list) arr.put(s)
-        store().edit().putString(key(), arr.toString()).apply()
+        store().edit().putString(key(), jsonArrayOfStrings(list).toString()).apply()
     }
 }

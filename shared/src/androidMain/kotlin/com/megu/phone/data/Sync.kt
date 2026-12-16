@@ -1,6 +1,5 @@
 package com.megu.phone.data
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,14 +12,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import com.megu.phone.platform.Log
 import com.megu.phone.storage.KeyValueStore
 import com.megu.phone.storage.StoreFactory
 import com.megu.phone.storage.StoreNames
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -82,7 +83,7 @@ object Sync {
     private suspend fun rest(
         method: String,
         path: String,
-        body: JSONObject? = null,
+        body: JsonObject? = null,
         prefer: String? = null
     ): String? {
         var token = Account.validToken() ?: return null
@@ -98,7 +99,7 @@ object Sync {
     private suspend fun send(
         method: String,
         path: String,
-        body: JSONObject?,
+        body: JsonObject?,
         prefer: String?,
         token: String
     ): Pair<Int, String> = withContext(Dispatchers.IO) {
@@ -110,8 +111,8 @@ object Sync {
             .header("User-Agent", Repo.UA)
         if (prefer != null) b.header("Prefer", prefer)
         when (method) {
-            "POST" -> b.post((body ?: JSONObject()).toString().toRequestBody(JSON_TYPE))
-            "PATCH" -> b.patch((body ?: JSONObject()).toString().toRequestBody(JSON_TYPE))
+            "POST" -> b.post((body ?: JsonObject(emptyMap())).toString().toRequestBody(JSON_TYPE))
+            "PATCH" -> b.patch((body ?: JsonObject(emptyMap())).toString().toRequestBody(JSON_TYPE))
             "DELETE" -> b.delete()
             else -> b.get()
         }
@@ -157,14 +158,14 @@ object Sync {
 
     private suspend fun doPull() {
         val notSignedIn = "not signed in"
-        val historyRows = JSONArray(
+        val historyRows = parseJsonArray(
             rest(
                 "GET",
                 "watch_history?select=anime_id,ep_number,lang,duration,total_eps,resume_time," +
                     "updated_at&order=updated_at.desc&limit=30"
             ) ?: throw IOException(notSignedIn)
         )
-        val listRows = JSONArray(
+        val listRows = parseJsonArray(
             rest("GET", "watchlist?select=anime_id,status") ?: throw IOException(notSignedIn)
         )
 
@@ -186,9 +187,9 @@ object Sync {
         val historyIds = hist.map { it.id }.distinct()
 
         val progressRows = if (historyIds.isEmpty()) {
-            JSONArray()
+            JsonArray(emptyList())
         } else {
-            JSONArray(
+            parseJsonArray(
                 rest(
                     "GET",
                     "episode_progress?select=anime_id,ep_number,progress_sec,duration_sec" +
@@ -252,13 +253,14 @@ object Sync {
         scope.launch {
             try {
                 val uid = Account.userId ?: return@launch
-                val row = JSONObject()
+                val row = JsonBuilder()
                     .put("user_id", uid)
                     .put("anime_id", anime.id.toString())
                     .put("title", anime.title)
-                    .put("title_jp", anime.romaji.ifBlank { null } ?: JSONObject.NULL)
-                    .put("image", anime.cover ?: JSONObject.NULL)
+                    .put("title_jp", anime.romaji.ifBlank { null })
+                    .put("image", anime.cover)
                     .put("status", "plan-to-watch")
+                    .build()
                 // "ignore-duplicates": if the site already has it (say as "Watching"), leave it as is.
                 rest("POST", "watchlist", row, "resolution=ignore-duplicates,return=minimal")
                 markSynced(anime.id, true)
@@ -279,7 +281,7 @@ object Sync {
                 rest(
                     "PATCH",
                     "watchlist?user_id=eq.$uid&anime_id=eq.$id",
-                    JSONObject().put("status", status),
+                    JsonBuilder().put("status", status).build(),
                     "return=minimal"
                 )
             } catch (e: CancellationException) {
@@ -298,13 +300,14 @@ object Sync {
                 // Give the delete that came just before a moment to land first.
                 delay(1500)
                 val uid = Account.userId ?: return@launch
-                val row = JSONObject()
+                val row = JsonBuilder()
                     .put("user_id", uid)
                     .put("anime_id", item.id.toString())
                     .put("title", item.title)
-                    .put("title_jp", JSONObject.NULL)
-                    .put("image", item.cover ?: JSONObject.NULL)
+                    .put("title_jp", JsonNull)
+                    .put("image", item.cover)
                     .put("status", item.status)
+                    .build()
                 rest("POST", "watchlist", row, "resolution=ignore-duplicates,return=minimal")
                 markSynced(item.id, true)
             } catch (e: CancellationException) {
@@ -416,20 +419,21 @@ object Sync {
                 val ep = if (s.finished) (s.next ?: s.episode) else s.episode
                 val dur = if (s.finished) 0L else s.durationMs / 1000L
                 val pos = if (s.finished) 0L else s.positionMs / 1000L
-                val row = JSONObject()
+                val row = JsonBuilder()
                     .put("user_id", uid)
                     .put("anime_id", s.animeId.toString())
-                    .put("mal_id", JSONObject.NULL)
+                    .put("mal_id", JsonNull)
                     .put("title", s.title)
-                    .put("title_jp", JSONObject.NULL)
-                    .put("image", s.cover ?: JSONObject.NULL)
+                    .put("title_jp", JsonNull)
+                    .put("image", s.cover)
                     .put("ep_idx", ep - 1)
                     .put("ep_number", ep)
                     .put("lang", if (s.dub) "dub" else "sub")
                     .put("duration", dur)
-                    .put("total_eps", JSONObject.NULL)
+                    .put("total_eps", JsonNull)
                     .put("resume_time", pos)
                     .put("updated_at", isoNow())
+                    .build()
                 rest("POST", "watch_history", row, merge)
             }
 
@@ -438,13 +442,14 @@ object Sync {
                 val dur = s.durationMs / 1000L
                 val pos = if (s.finished) dur else s.positionMs / 1000L
                 val pct = if (dur > 0L) (pos * 100L / dur).coerceIn(0L, 100L) else 0L
-                val row = JSONObject()
+                val row = JsonBuilder()
                     .put("user_id", uid)
                     .put("anime_id", s.animeId.toString())
                     .put("ep_number", s.episode)
                     .put("progress_sec", pos)
                     .put("duration_sec", dur)
                     .put("progress_pct", pct)
+                    .build()
                 rest("POST", "episode_progress", row, merge)
             }
         } catch (e: CancellationException) {

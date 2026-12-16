@@ -1,19 +1,19 @@
 package com.megu.phone.data
 
-import android.os.Build
-import android.os.SystemClock
-import com.megu.phone.BuildConfig
+import com.megu.phone.platform.platformAppVersion
+import com.megu.phone.platform.platformPlainUserAgent
+import com.megu.phone.platform.platformUserAgentOsVersion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import okhttp3.Dispatcher
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.URLDecoder
@@ -38,11 +38,9 @@ object Repo {
      * version and the real app version, so meguanime.com can recognise "MeguAnimes/x.y.z".
      */
     val UA: String = run {
-        val android = (Build.VERSION.RELEASE ?: "")
-            .filter { it.isLetterOrDigit() || it == '.' }
-            .ifBlank { "14" }
+        val android = platformUserAgentOsVersion()
         "Mozilla/5.0 (Linux; Android $android; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/124.0 Mobile Safari/537.36 MeguAnimes/${BuildConfig.VERSION_NAME}"
+            "Chrome/124.0 Mobile Safari/537.36 MeguAnimes/${platformAppVersion}"
     }
 
     val client: OkHttpClient = OkHttpClient.Builder()
@@ -55,9 +53,7 @@ object Repo {
      * What the TV app sends to video hosts: the phone's own plain Android agent, no browser
      * disguise. meguanime.com itself still gets [UA], so the site can recognise this app.
      */
-    private val PLAIN_UA: String =
-        System.getProperty("http.agent")?.takeIf { it.isNotBlank() }
-            ?: "Dalvik/2.1.0 (Linux; U; Android ${Build.VERSION.RELEASE})"
+    private val PLAIN_UA: String = platformPlainUserAgent()
 
     /** A network interceptor, so it is decided again for every redirect hop. */
     private val playerAgent = Interceptor { chain ->
@@ -132,7 +128,7 @@ object Repo {
 
         val query = "query(\$q: String) { Page(page: 1, perPage: $perPage) { " +
             "media(type: ANIME, search: \$q, sort: [SEARCH_MATCH], isAdult: false) { $LIST_FIELDS } } }"
-        val data = graphql(query, JSONObject().put("q", clean))
+        val data = graphql(query, JsonBuilder().put("q", clean).build())
         val arr = data.getJSONObject("Page").getJSONArray("media")
         val list = (0 until arr.length())
             .map { parseAnime(arr.getJSONObject(it)) }
@@ -162,7 +158,7 @@ object Repo {
         val text = spec.text.trim()
         val declared = ArrayList<String>()
         val args = ArrayList<String>()
-        val vars = JSONObject()
+        val vars = JsonBuilder()
         if (text.isNotEmpty()) {
             declared.add("\$q: String")
             args.add("search: \$q")
@@ -195,7 +191,7 @@ object Repo {
         val header = if (declared.isEmpty()) "query" else "query(" + declared.joinToString(", ") + ")"
         val query = header + " { Page(page: 1, perPage: $perPage) { " +
             "media(type: ANIME, " + args.joinToString(", ") + ") { $LIST_FIELDS } } }"
-        val data = if (vars.length() == 0) graphql(query) else graphql(query, vars)
+        val data = if (vars.isEmpty) graphql(query) else graphql(query, vars.build())
         val arr = data.getJSONObject("Page").getJSONArray("media")
         val list = (0 until arr.length())
             .map { parseAnime(arr.getJSONObject(it)) }
@@ -231,7 +227,7 @@ object Repo {
     suspend fun langInfo(id: Int): LangInfo? {
         langCache[id]?.let { return it }
         return try {
-            val o = JSONObject(httpGet("$SITE/api/langinfo?al=$id"))
+            val o = parseJsonObject(httpGet("$SITE/api/langinfo?al=$id"))
             val arr = o.optJSONArray("dubEps")
             val eps = ArrayList<Int>()
             if (arr != null) {
@@ -256,13 +252,11 @@ object Repo {
     suspend fun episodeMeta(id: Int): Map<Int, EpisodeMeta> {
         episodeCache[id]?.let { return it }
         return try {
-            val root = JSONObject(httpGet(ANIZIP + id))
+            val root = parseJsonObject(httpGet(ANIZIP + id))
             val eps = root.optJSONObject("episodes")
             val map = HashMap<Int, EpisodeMeta>()
             if (eps != null) {
-                val keys = eps.keys()
-                while (keys.hasNext()) {
-                    val k = keys.next()
+                for (k in eps.keys) {
                     val n = k.toIntOrNull() ?: continue
                     val e = eps.optJSONObject(k) ?: continue
                     val t = e.optJSONObject("title")
@@ -294,6 +288,9 @@ object Repo {
     var lastLookupNote: String = ""
         private set
 
+    /** Milliseconds on a clock that only moves forward (for measuring how long something took). */
+    private fun elapsedMs(): Long = System.nanoTime() / 1_000_000L
+
     private fun briefError(e: Exception): String = when (e) {
         is HttpStatusException -> "HTTP ${e.code}"
         is InterruptedIOException -> "timed out"
@@ -315,11 +312,11 @@ object Repo {
             urls.add("$SITE/api/anikoto?al=$id&ep=$episode")
         }
         val notes = ArrayList<String>()
-        val started = SystemClock.elapsedRealtime()
+        val started = elapsedMs()
         lastLookupNote = ""
         for (u in urls) {
             val route = u.removePrefix(SITE).substringBefore('?')
-            val left = LOOKUP_BUDGET_MS - (SystemClock.elapsedRealtime() - started)
+            val left = LOOKUP_BUDGET_MS - (elapsedMs() - started)
             if (left < 500L) {
                 notes.add("$route skipped, ${LOOKUP_BUDGET_MS / 1000} s used up")
                 break
@@ -327,7 +324,7 @@ object Repo {
             try {
                 val servers = parseStream(httpGet(u, callTimeoutMs = left, noCache = true))
                 if (servers.isNotEmpty()) {
-                    val took = SystemClock.elapsedRealtime() - started
+                    val took = elapsedMs() - started
                     lastLookupNote = "lookup ok: ${servers.size} server(s), $took ms"
                     return servers
                 }
@@ -343,7 +340,7 @@ object Repo {
     }
 
     private fun parseStream(text: String): List<StreamServer> {
-        val root = JSONObject(text)
+        val root = parseJsonObject(text)
         val out = ArrayList<StreamServer>()
 
         // Multi-server answer: { providers: [ { id, label, hard, source, tracks, intro, outro } ] }
@@ -386,7 +383,7 @@ object Repo {
         return out
     }
 
-    private fun parseTracks(arr: JSONArray?): List<SubtitleTrack> {
+    private fun parseTracks(arr: JsonArray?): List<SubtitleTrack> {
         if (arr == null) return emptyList()
         val seen = HashSet<String>()
         val out = ArrayList<SubtitleTrack>()
@@ -414,7 +411,7 @@ object Repo {
         return out
     }
 
-    private fun parseRange(o: JSONObject?): TimeRange? {
+    private fun parseRange(o: JsonObject?): TimeRange? {
         if (o == null) return null
         val start = o.optDouble("start", -1.0)
         val end = o.optDouble("end", -1.0)
@@ -423,13 +420,13 @@ object Repo {
 
     // --------------------------------------------------------------- parsing
 
-    private fun JSONObject.str(key: String): String? =
+    private fun JsonObject.str(key: String): String? =
         if (has(key) && !isNull(key)) optString(key).takeIf { it.isNotBlank() } else null
 
-    private fun JSONObject.intOrNull(key: String): Int? =
+    private fun JsonObject.intOrNull(key: String): Int? =
         if (has(key) && !isNull(key)) optInt(key) else null
 
-    private fun parseAnime(o: JSONObject): Anime {
+    private fun parseAnime(o: JsonObject): Anime {
         val t = o.optJSONObject("title")
         val romaji = t?.str("romaji")
         val title = t?.str("english") ?: romaji ?: t?.str("native") ?: "Untitled"
@@ -539,9 +536,9 @@ object Repo {
         }
     }
 
-    private suspend fun graphql(query: String, variables: JSONObject? = null): JSONObject =
+    private suspend fun graphql(query: String, variables: JsonObject? = null): JsonObject =
         withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("query", query)
+        val payload = JsonBuilder().put("query", query)
         if (variables != null) payload.put("variables", variables)
         val body = payload.toString().toRequestBody("application/json".toMediaType())
         val req = Request.Builder()
@@ -558,7 +555,7 @@ object Repo {
                     "AniList error (HTTP ${resp.code})"
                 )
             }
-            val root = JSONObject(text)
+            val root = parseJsonObject(text)
             if (!root.has("data") || root.isNull("data")) throw BadResponseException("AniList returned no data")
             root.getJSONObject("data")
         }

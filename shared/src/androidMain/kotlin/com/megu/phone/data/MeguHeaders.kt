@@ -1,6 +1,6 @@
 package com.megu.phone.data
 
-import com.megu.phone.BuildConfig
+import com.megu.phone.platform.platformAppKey
 import okhttp3.Interceptor
 import okhttp3.Response
 
@@ -34,7 +34,7 @@ object MeguHeaders : Interceptor {
         val request = chain.request()
         if (!isSite(request.url.host)) return chain.proceed(request)
 
-        val key = BuildConfig.MEGU_APP_KEY
+        val key = platformAppKey
         val compat = AppSettings.siteCompatActive
         if (key.isEmpty() && !compat) return chain.proceed(request)
 

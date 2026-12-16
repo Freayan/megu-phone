@@ -1,8 +1,5 @@
 package com.megu.phone.data
 
-import android.os.Build
-import android.util.Base64
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,15 +8,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
+import com.megu.phone.platform.Log
+import com.megu.phone.platform.platformDeviceName
 import com.megu.phone.storage.KeyValueStore
 import com.megu.phone.storage.StoreFactory
 import com.megu.phone.storage.StoreNames
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
 import java.io.IOException
-import java.util.Locale
 
 /** The meguanime.com account linked to this phone, as the Profile screen shows it. */
 data class LinkedAccount(val id: String, val name: String, val avatar: String?)
@@ -146,7 +144,7 @@ object Account {
     private suspend fun refreshTokens(): String? = withContext(Dispatchers.IO) {
         val rt = refresh ?: return@withContext null
         try {
-            val body = JSONObject().put("refresh_token", rt).toString().toRequestBody(JSON_TYPE)
+            val body = JsonBuilder().put("refresh_token", rt).toString().toRequestBody(JSON_TYPE)
             val req = Request.Builder()
                 .url("$SUPABASE/auth/v1/token?grant_type=refresh_token")
                 .header("apikey", SUPABASE_KEY)
@@ -165,7 +163,7 @@ object Account {
                 }
                 code !in 200..299 -> null
                 else -> {
-                    val j = JSONObject(text)
+                    val j = parseJsonObject(text)
                     val newAccess = j.getString("access_token")
                     val newRefresh = j.optString("refresh_token").ifBlank { rt }
                     val exp = System.currentTimeMillis() + j.optLong("expires_in", 3600L) * 1000L
@@ -181,14 +179,10 @@ object Account {
         }
     }
 
-    private fun jwtSubject(token: String?): String? {
+    internal fun jwtSubject(token: String?): String? {
         val part = token?.split('.')?.getOrNull(1) ?: return null
         return try {
-            val json = String(
-                Base64.decode(part, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP),
-                Charsets.UTF_8
-            )
-            JSONObject(json).optString("sub").ifBlank { null }
+            parseJsonObject(decodeBase64UrlToString(part)).optString("sub").ifBlank { null }
         } catch (e: Exception) {
             null
         }
@@ -198,7 +192,7 @@ object Account {
 
     /** Asks meguanime.com for a new code. Throws if the site can't be reached. */
     suspend fun startLink(): LinkSession = withContext(Dispatchers.IO) {
-        val (_, json) = post("/api/tv/link/start", JSONObject().put("device", deviceName()))
+        val (_, json) = post("/api/tv/link/start", JsonBuilder().put("device", platformDeviceName()).build())
         val userCode = json.optString("user_code")
         val deviceCode = json.optString("device_code")
         if (userCode.isBlank() || deviceCode.isBlank()) {
@@ -217,7 +211,7 @@ object Account {
 
     /** One check. Throws on network trouble; the caller just tries again later. */
     suspend fun poll(session: LinkSession): LinkPoll = withContext(Dispatchers.IO) {
-        val (_, json) = post("/api/tv/link/poll", JSONObject().put("device_code", session.deviceCode))
+        val (_, json) = post("/api/tv/link/poll", JsonBuilder().put("device_code", session.deviceCode).build())
         when (json.optString("status")) {
             "approved" -> {
                 val accessToken = json.optString("access_token")
@@ -246,17 +240,7 @@ object Account {
         }
     }
 
-    private fun deviceName(): String {
-        val maker = Build.MANUFACTURER.orEmpty().replaceFirstChar { it.titlecase(Locale.ROOT) }
-        return listOf(maker, Build.MODEL.orEmpty())
-            .filter { it.isNotBlank() }
-            .distinctBy { it.lowercase() }
-            .joinToString(" ")
-            .ifBlank { "Android phone" }
-            .take(40)
-    }
-
-    private fun post(path: String, body: JSONObject): Pair<Int, JSONObject> {
+    private fun post(path: String, body: JsonObject): Pair<Int, JsonObject> {
         val req = Request.Builder()
             .url(SITE + path)
             .header("User-Agent", Repo.UA)
@@ -266,9 +250,9 @@ object Account {
         Repo.client.newCall(req).execute().use { resp ->
             val text = resp.body?.string().orEmpty()
             val json = try {
-                JSONObject(text)
+                parseJsonObject(text)
             } catch (e: Exception) {
-                JSONObject()
+                JsonObject(emptyMap())
             }
             return resp.code to json
         }

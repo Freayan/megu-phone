@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import com.megu.phone.storage.KeyValueStore
 import com.megu.phone.storage.StoreFactory
 import com.megu.phone.storage.StoreNames
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 
 data class WatchEntry(
     val animeId: Int,
@@ -184,7 +184,7 @@ object Progress {
     fun continueWatching(): List<WatchEntry> {
         val raw = store().getString(contKey(), null) ?: return emptyList()
         return try {
-            val arr = JSONArray(raw)
+            val arr = parseJsonArray(raw)
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 WatchEntry(
@@ -224,10 +224,10 @@ object Progress {
     }
 
     private fun saveEntries(list: List<WatchEntry>) {
-        val arr = JSONArray()
+        val items = ArrayList<JsonElement>()
         for (e in list.take(20)) {
-            arr.put(
-                JSONObject()
+            items.add(
+                JsonBuilder()
                     .put("id", e.animeId)
                     .put("title", e.title)
                     .put("cover", e.cover ?: "")
@@ -236,9 +236,10 @@ object Progress {
                     .put("pos", e.positionMs)
                     .put("dur", e.durationMs)
                     .put("ts", e.updatedAt)
+                    .build()
             )
         }
-        store().edit().putString(contKey(), arr.toString()).apply()
+        store().edit().putString(contKey(), JsonArray(items).toString()).apply()
         version++
     }
 }
