@@ -137,4 +137,5 @@ android {
 compose.resources {
     publicResClass = true
     packageOfResClass = "com.megu.phone.generated.resources"
+    generateResClass = always
 }

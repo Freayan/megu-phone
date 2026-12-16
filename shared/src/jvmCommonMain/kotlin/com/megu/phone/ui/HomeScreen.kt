@@ -314,7 +314,7 @@ fun HomeScreen(
                                     HeroCarousel(
                                         list = heroes,
                                         onOpen = onOpen,
-                                        onPlay = { a -> playShow(context, scope, a.id) }
+                                        onPlay = { a -> playShow(playerLauncher, scope, a.id) }
                                     )
                                 }
                             }
