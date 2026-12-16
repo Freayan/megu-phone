@@ -4,16 +4,62 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// The Discord Social SDK (Rich Presence). Its headers and libraries are unpacked from the
+// .aar before the native bridge in src/main/cpp is compiled.
+val discordSdkDir = layout.buildDirectory.dir("discord-sdk").get().asFile
+val extractDiscordSdk by tasks.registering(Sync::class) {
+    from(zipTree(file("libs/discord_partner_sdk.aar"))) {
+        include("prefab/modules/discord_partner_sdk/include/**")
+        include("jni/arm64-v8a/**")
+        include("jni/armeabi-v7a/**")
+    }
+    into(discordSdkDir)
+}
+tasks.configureEach {
+    if (name == "preBuild" || name.startsWith("configureCMake") ||
+        name.startsWith("generateJsonModel") || name.startsWith("buildCMake")
+    ) {
+        dependsOn(extractDiscordSdk)
+    }
+}
+
 android {
     namespace = "com.megu.phone"
     compileSdk = 35
+    ndkVersion = "27.3.13750724"
 
     defaultConfig {
         applicationId = "com.megu.phone"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 73
+        versionName = "0.11.37"
+
+        // Sent to meguanime.com in the X-Megu-App header so the site can tell this app
+        // from a scraper. The value comes from the build machine (the MEGU_APP_KEY
+        // GitHub secret) and is never stored in the repository. Empty = header not sent.
+        val appKey = (System.getenv("MEGU_APP_KEY") ?: "")
+            .replace(Regex("[^A-Za-z0-9._~+/=-]"), "")
+        buildConfigField("String", "MEGU_APP_KEY", "\"$appKey\"")
+
+        // Only 64-bit and 32-bit ARM phones. The SDK's library is large, so no x86.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf(
+                    "-DANDROID_STL=c++_shared",
+                    "-DDISCORD_SDK_DIR=${discordSdkDir.absolutePath}"
+                )
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+        }
     }
 
     // A fixed debug key, so every new build installs over the previous one
@@ -46,6 +92,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {
@@ -77,4 +124,9 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     implementation("androidx.media3:media3-ui:$media3")
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
+
+    // Discord Social SDK, for Rich Presence (trimmed to the ARM libraries).
+    implementation(files("libs/discord_partner_sdk.aar"))
+    // The Discord login opens in a Custom Tab (the SDK needs this library for that).
+    implementation("androidx.browser:browser:1.8.0")
 }

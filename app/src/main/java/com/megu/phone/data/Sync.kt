@@ -110,6 +110,7 @@ object Sync {
         if (prefer != null) b.header("Prefer", prefer)
         when (method) {
             "POST" -> b.post((body ?: JSONObject()).toString().toRequestBody(JSON_TYPE))
+            "PATCH" -> b.patch((body ?: JSONObject()).toString().toRequestBody(JSON_TYPE))
             "DELETE" -> b.delete()
             else -> b.get()
         }
@@ -235,10 +236,7 @@ object Sync {
         val now = System.currentTimeMillis()
         val saved = listIds.mapIndexedNotNull { index, id ->
             val a = info[id] ?: return@mapIndexedNotNull null
-            val meta = listOf(statusLabel(statuses[id]), a.meta())
-                .filter { it.isNotBlank() }
-                .joinToString(" • ")
-            SavedAnime(id, a.title, a.cover, a.score, meta, now - index)
+            SavedAnime(id, a.title, a.cover, a.score, a.meta(), now - index, ListStatus.clean(statuses[id]))
         }
         val remoteIds = statuses.keys.toSet()
         val removedOnSite = syncedList() - remoteIds
@@ -267,6 +265,51 @@ object Sync {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "list add not synced", e)
+            }
+        }
+    }
+
+    /** Tells the site that a saved show now has a different status (Watching, Completed...). */
+    fun pushListStatus(id: Int, status: String) {
+        if (!Account.isLinked) return
+        scope.launch {
+            try {
+                val uid = Account.userId ?: return@launch
+                rest(
+                    "PATCH",
+                    "watchlist?user_id=eq.$uid&anime_id=eq.$id",
+                    JSONObject().put("status", status),
+                    "return=minimal"
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "list status not synced", e)
+            }
+        }
+    }
+
+    /** Puts a show back on the site after "Undo" on a removal, keeping its status. */
+    fun pushListRestore(item: SavedAnime) {
+        if (!Account.isLinked) return
+        scope.launch {
+            try {
+                // Give the delete that came just before a moment to land first.
+                delay(1500)
+                val uid = Account.userId ?: return@launch
+                val row = JSONObject()
+                    .put("user_id", uid)
+                    .put("anime_id", item.id.toString())
+                    .put("title", item.title)
+                    .put("title_jp", JSONObject.NULL)
+                    .put("image", item.cover ?: JSONObject.NULL)
+                    .put("status", item.status)
+                rest("POST", "watchlist", row, "resolution=ignore-duplicates,return=minimal")
+                markSynced(item.id, true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "list restore not synced", e)
             }
         }
     }
@@ -426,15 +469,6 @@ object Sync {
             if (present) now.add(id) else now.remove(id)
             saveSyncedList(now)
         }
-    }
-
-    private fun statusLabel(s: String?): String = when (s) {
-        "watching" -> "Watching"
-        "completed" -> "Completed"
-        "on-hold" -> "On hold"
-        "dropped" -> "Dropped"
-        "plan-to-watch" -> "Plan to watch"
-        else -> ""
     }
 
     private fun isoNow(): String {

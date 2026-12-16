@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,12 +19,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -40,12 +46,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.megu.phone.R
 import com.megu.phone.data.Account
 import com.megu.phone.data.LinkPoll
 import com.megu.phone.data.LinkSession
@@ -57,22 +66,24 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onOpenDiscord: () -> Unit) {
     val account = Account.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            "Profile",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(28.dp))
-        if (account != null) SignedIn(account) else SignedOut()
+        ScreenHeader("Profile")
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MeguDims.ScreenPadding, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (account != null) SignedIn(account) else SignedOut()
+            Spacer(Modifier.height(32.dp))
+            SettingsSection(onOpenDiscord = onOpenDiscord)
+        }
     }
 }
 
@@ -112,46 +123,7 @@ private fun SignedIn(account: LinkedAccount) {
         style = MaterialTheme.typography.bodyMedium
     )
     Spacer(Modifier.height(24.dp))
-    val sync = Sync.state
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(16.dp)
-    ) {
-        Text("Synced with meguanime.com", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Continue Watching, My List and episode progress follow your account, " +
-                "in both directions.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (sync.phase == SyncPhase.Syncing) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(
-                when (sync.phase) {
-                    SyncPhase.Syncing -> "Syncing…"
-                    SyncPhase.Failed -> sync.message
-                    SyncPhase.Done -> "Synced " + ago(sync.at)
-                    SyncPhase.Idle -> if (sync.at > 0L) "Synced " + ago(sync.at) else "Not synced yet"
-                },
-                color = if (sync.phase == SyncPhase.Failed) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-            onClick = { Sync.pullInBackground() },
-            enabled = sync.phase != SyncPhase.Syncing
-        ) { Text("Sync now") }
-    }
+    SyncCard()
     Spacer(Modifier.height(24.dp))
     OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) {
         Text("Sign out")
@@ -173,6 +145,145 @@ private fun SignedIn(account: LinkedAccount) {
             }
         )
     }
+}
+
+// ------------------------------------------------------------------ sync card
+
+/** "Account synchronisation": a status pill, what is synced, when it last ran, and Sync now. */
+@Composable
+private fun SyncCard() {
+    val palette = MaterialTheme.megu
+    val sync = Sync.state
+    val syncing = sync.phase == SyncPhase.Syncing
+    val failed = sync.phase == SyncPhase.Failed
+    val hasSynced = !syncing && !failed && sync.at > 0L
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MeguDims.RadiusCard))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(16.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Account synchronisation",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = palette.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            when {
+                syncing -> StatusPill("Syncing", palette.accentText, palette.accentContainer)
+                failed -> StatusPill(
+                    "Failed",
+                    MaterialTheme.colorScheme.error,
+                    MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
+                )
+                hasSynced -> StatusPill("Synced", palette.success, palette.successContainer)
+                else -> StatusPill("Not synced", palette.textSecondary, palette.elevated)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Your Continue Watching, My List and episode progress are synced across devices.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = palette.textSecondary
+        )
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            when {
+                syncing -> {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Syncing…", style = MaterialTheme.typography.bodyLarge, color = palette.textSecondary)
+                }
+                failed -> {
+                    Icon(
+                        Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        sync.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                hasSynced -> {
+                    Icon(
+                        painterResource(R.drawable.ic_watched),
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Last synced " + ago(sync.at),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = palette.textSecondary
+                    )
+                }
+                else -> Text(
+                    "Not synced yet",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.textSecondary
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        HorizontalDivider(color = palette.elevated)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(MeguDims.RadiusThumb))
+                    .clickable(enabled = !syncing, role = Role.Button) { Sync.pullInBackground() }
+                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val tint = if (syncing) palette.textSecondary.copy(alpha = 0.5f) else palette.accentText
+                Text(
+                    "Sync now",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = tint
+                )
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    painterResource(R.drawable.ic_sync),
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(text: String, color: androidx.compose.ui.graphics.Color, container: androidx.compose.ui.graphics.Color) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(container)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+    )
 }
 
 // ----------------------------------------------------------------- signed out
@@ -292,7 +403,7 @@ private fun SignedOut() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(MeguDims.RadiusCard))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(vertical = 20.dp),
             contentAlignment = Alignment.Center
@@ -303,7 +414,7 @@ private fun SignedOut() {
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
                 letterSpacing = 4.sp,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.megu.accentText
             )
         }
         TextButton(onClick = {
@@ -359,11 +470,13 @@ private fun ago(at: Long): String {
     val s = ((System.currentTimeMillis() - at) / 1000L).coerceAtLeast(0L)
     return when {
         s < 60L -> "just now"
-        s < 3_600L -> "${s / 60L} min ago"
-        s < 86_400L -> "${s / 3_600L} h ago"
-        else -> "${s / 86_400L} d ago"
+        s < 3_600L -> unitsAgo(s / 60L, "minute")
+        s < 86_400L -> unitsAgo(s / 3_600L, "hour")
+        else -> unitsAgo(s / 86_400L, "day")
     }
 }
+
+private fun unitsAgo(n: Long, unit: String): String = if (n == 1L) "1 $unit ago" else "$n ${unit}s ago"
 
 private fun timeLeft(ms: Long): String {
     val s = (ms / 1000L).coerceAtLeast(0L)

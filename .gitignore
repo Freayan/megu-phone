@@ -1,0 +1,12 @@
+# Gradle / Android build output
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing keystores: never commit a plain copy. app/debug.p12 exists only inside project.zip.
+*.p12
+*.jks
+*.keystore

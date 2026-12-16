@@ -1,8 +1,13 @@
 package com.megu.phone.data
 
+import android.os.Build
+import android.os.SystemClock
+import com.megu.phone.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Dispatcher
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -10,6 +15,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -27,14 +33,56 @@ object Repo {
     private const val SITE = "https://meguanime.com"
     private const val ANIZIP = "https://api.ani.zip/mappings?anilist_id="
 
-    const val UA =
-        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/124.0 Mobile Safari/537.36 MeguAnimes/0.2"
+    /**
+     * Browser-style prefix (some servers refuse unknown agents) with this phone's real Android
+     * version and the real app version, so meguanime.com can recognise "MeguAnimes/x.y.z".
+     */
+    val UA: String = run {
+        val android = (Build.VERSION.RELEASE ?: "")
+            .filter { it.isLetterOrDigit() || it == '.' }
+            .ifBlank { "14" }
+        "Mozilla/5.0 (Linux; Android $android; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/124.0 Mobile Safari/537.36 MeguAnimes/${BuildConfig.VERSION_NAME}"
+    }
 
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
+        .addNetworkInterceptor(MeguHeaders)
         .build()
+
+    /**
+     * What the TV app sends to video hosts: the phone's own plain Android agent, no browser
+     * disguise. meguanime.com itself still gets [UA], so the site can recognise this app.
+     */
+    private val PLAIN_UA: String =
+        System.getProperty("http.agent")?.takeIf { it.isNotBlank() }
+            ?: "Dalvik/2.1.0 (Linux; U; Android ${Build.VERSION.RELEASE})"
+
+    /** A network interceptor, so it is decided again for every redirect hop. */
+    private val playerAgent = Interceptor { chain ->
+        val req = chain.request()
+        val host = req.url.host
+        val onSite = host == "meguanime.com" || host.endsWith(".meguanime.com")
+        chain.proceed(req.newBuilder().header("User-Agent", if (onSite) UA else PLAIN_UA).build())
+    }
+
+    /**
+     * The player's own client. Same connections and headers as [client], but its own request
+     * queue ([client] lets only 5 requests per host run at once, and downloads share it, so a
+     * download could make the video wait its turn and stall) and the TV app's 15 s read timeout
+     * (a dead connection is given up on sooner and retried).
+     */
+    val playerClient: OkHttpClient by lazy {
+        client.newBuilder()
+            .readTimeout(15, TimeUnit.SECONDS)
+            .dispatcher(Dispatcher().apply {
+                maxRequests = 64
+                maxRequestsPerHost = 16
+            })
+            .addNetworkInterceptor(playerAgent)
+            .build()
+    }
 
     private val pageCache = ConcurrentHashMap<String, List<Anime>>()
     private val detailsCache = ConcurrentHashMap<Int, Anime>()
@@ -49,7 +97,7 @@ object Repo {
 
     private const val DETAIL_FIELDS =
         "id idMal title { romaji english native } coverImage { large extraLarge } bannerImage " +
-            "episodes duration averageScore format seasonYear genres status " +
+            "episodes duration averageScore format seasonYear genres synonyms status " +
             "description(asHtml: false) nextAiringEpisode { episode } isAdult " +
             "relations { edges { relationType node { id type format " +
             "title { romaji english native } coverImage { large } } } }"
@@ -90,6 +138,69 @@ object Repo {
             .map { parseAnime(arr.getJSONObject(it)) }
             .distinctBy { it.id }
         searchCache[key] = list
+        return list
+    }
+
+    /** Forget the home rows so the next load asks AniList again (pull to refresh). */
+    fun clearPageCache() {
+        pageCache.clear()
+    }
+
+    private val discoverCache = ConcurrentHashMap<String, List<Anime>>()
+
+    /** Results already fetched for this search + filters, or null. */
+    fun cachedDiscover(spec: SearchSpec): List<Anime>? = discoverCache[spec.key()]
+
+    /**
+     * Search with optional filters (genre, year, season, format) and a sort order.
+     * Everything typed goes in as a GraphQL variable, so any characters are safe.
+     */
+    suspend fun discover(spec: SearchSpec, perPage: Int = 30): List<Anime> {
+        val key = spec.key()
+        discoverCache[key]?.let { return it }
+
+        val text = spec.text.trim()
+        val declared = ArrayList<String>()
+        val args = ArrayList<String>()
+        val vars = JSONObject()
+        if (text.isNotEmpty()) {
+            declared.add("\$q: String")
+            args.add("search: \$q")
+            vars.put("q", text)
+        }
+        if (spec.genre != null) {
+            declared.add("\$g: String")
+            args.add("genre: \$g")
+            vars.put("g", spec.genre)
+        }
+        if (spec.year != null) {
+            declared.add("\$y: Int")
+            args.add("seasonYear: \$y")
+            vars.put("y", spec.year)
+        }
+        if (spec.season != null) {
+            declared.add("\$s: MediaSeason")
+            args.add("season: \$s")
+            vars.put("s", spec.season)
+        }
+        if (spec.format != null) {
+            declared.add("\$f: MediaFormat")
+            args.add("format: \$f")
+            vars.put("f", spec.format)
+        }
+        val sort = spec.sort ?: if (text.isNotEmpty()) "SEARCH_MATCH" else "POPULARITY_DESC"
+        args.add("sort: [$sort]")
+        args.add("isAdult: false")
+
+        val header = if (declared.isEmpty()) "query" else "query(" + declared.joinToString(", ") + ")"
+        val query = header + " { Page(page: 1, perPage: $perPage) { " +
+            "media(type: ANIME, " + args.joinToString(", ") + ") { $LIST_FIELDS } } }"
+        val data = if (vars.length() == 0) graphql(query) else graphql(query, vars)
+        val arr = data.getJSONObject("Page").getJSONArray("media")
+        val list = (0 until arr.length())
+            .map { parseAnime(arr.getJSONObject(it)) }
+            .distinctBy { it.id }
+        discoverCache[key] = list
         return list
     }
 
@@ -175,9 +286,25 @@ object Repo {
 
     // ---------------------------------------------------------------- stream
 
+    /** The whole stream lookup (all routes together) gives up after this long. */
+    private const val LOOKUP_BUDGET_MS = 20_000L
+
+    /** What the last [resolveStream] did, in a few words, for the player's diagnostics line. */
+    @Volatile
+    var lastLookupNote: String = ""
+        private set
+
+    private fun briefError(e: Exception): String = when (e) {
+        is HttpStatusException -> "HTTP ${e.code}"
+        is InterruptedIOException -> "timed out"
+        else -> e.javaClass.simpleName
+    }
+
     /**
      * Finds playable servers for one episode. Tries the main /api/stream route first,
      * then a fallback source. Returns an empty list when nothing is available.
+     * Never waits longer than [LOOKUP_BUDGET_MS] in total, so a hung server ends in an
+     * error with buttons instead of an endless spinner.
      */
     suspend fun resolveStream(id: Int, episode: Int, dub: Boolean): List<StreamServer> {
         val urls = ArrayList<String>()
@@ -187,16 +314,31 @@ object Repo {
         } else {
             urls.add("$SITE/api/anikoto?al=$id&ep=$episode")
         }
+        val notes = ArrayList<String>()
+        val started = SystemClock.elapsedRealtime()
+        lastLookupNote = ""
         for (u in urls) {
+            val route = u.removePrefix(SITE).substringBefore('?')
+            val left = LOOKUP_BUDGET_MS - (SystemClock.elapsedRealtime() - started)
+            if (left < 500L) {
+                notes.add("$route skipped, ${LOOKUP_BUDGET_MS / 1000} s used up")
+                break
+            }
             try {
-                val servers = parseStream(httpGet(u))
-                if (servers.isNotEmpty()) return servers
+                val servers = parseStream(httpGet(u, callTimeoutMs = left, noCache = true))
+                if (servers.isNotEmpty()) {
+                    val took = SystemClock.elapsedRealtime() - started
+                    lastLookupNote = "lookup ok: ${servers.size} server(s), $took ms"
+                    return servers
+                }
+                notes.add("$route: no servers")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // try the next source
+                notes.add("$route: ${briefError(e)}")
             }
         }
+        lastLookupNote = "lookup failed: " + notes.joinToString("; ")
         return emptyList()
     }
 
@@ -298,6 +440,15 @@ object Repo {
             for (i in 0 until genresArr.length()) genres.add(genresArr.getString(i))
         }
 
+        val synonyms = ArrayList<String>()
+        val synArr = o.optJSONArray("synonyms")
+        if (synArr != null) {
+            for (i in 0 until synArr.length()) {
+                val v = synArr.optString(i, "")
+                if (v.isNotBlank()) synonyms.add(v)
+            }
+        }
+
         val related = ArrayList<Related>()
         val edges = o.optJSONObject("relations")?.optJSONArray("edges")
         if (edges != null) {
@@ -336,7 +487,11 @@ object Repo {
             status = o.str("status"),
             nextEpisode = o.optJSONObject("nextAiringEpisode")?.intOrNull("episode"),
             isAdult = o.optBoolean("isAdult", false),
-            related = related.distinctBy { it.id }
+            related = related.distinctBy { it.id },
+            titleEnglish = t?.str("english"),
+            titleRomaji = romaji,
+            titleNative = t?.str("native"),
+            synonyms = synonyms
         )
     }
 
@@ -351,14 +506,35 @@ object Repo {
 
     // ------------------------------------------------------------------ http
 
-    suspend fun httpGet(url: String): String = withContext(Dispatchers.IO) {
+    /**
+     * [callTimeoutMs] > 0 limits the whole call (DNS, connect, headers, body) to that long.
+     * [noCache] asks any CDN or proxy on the way for a fresh answer, as the TV app does for its
+     * lookups: stream links expire quickly, so a cached one is worse than none.
+     */
+    suspend fun httpGet(
+        url: String,
+        callTimeoutMs: Long = 0L,
+        noCache: Boolean = false
+    ): String = withContext(Dispatchers.IO) {
         val req = Request.Builder()
             .url(url)
             .header("User-Agent", UA)
             .header("Accept", "application/json, text/plain, */*")
+            .apply { if (noCache) header("Cache-Control", "no-cache") }
             .build()
-        client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code} from ${req.url.host}")
+        val caller = if (callTimeoutMs > 0L) {
+            client.newBuilder().callTimeout(callTimeoutMs, TimeUnit.MILLISECONDS).build()
+        } else {
+            client
+        }
+        caller.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) {
+                throw HttpStatusException(
+                    resp.code,
+                    retryAfterSeconds(resp),
+                    "HTTP ${resp.code} from ${req.url.host}"
+                )
+            }
             resp.body?.string() ?: throw IOException("Empty response from ${req.url.host}")
         }
     }
@@ -375,9 +551,15 @@ object Repo {
             .build()
         client.newCall(req).execute().use { resp ->
             val text = resp.body?.string().orEmpty()
-            if (!resp.isSuccessful) throw IOException("AniList error (HTTP ${resp.code})")
+            if (!resp.isSuccessful) {
+                throw HttpStatusException(
+                    resp.code,
+                    retryAfterSeconds(resp),
+                    "AniList error (HTTP ${resp.code})"
+                )
+            }
             val root = JSONObject(text)
-            if (!root.has("data") || root.isNull("data")) throw IOException("AniList returned no data")
+            if (!root.has("data") || root.isNull("data")) throw BadResponseException("AniList returned no data")
             root.getJSONObject("data")
         }
     }

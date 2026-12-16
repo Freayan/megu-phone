@@ -2,4 +2,11 @@
 <full-backup-content>
     <!-- The meguanime.com login stays on this phone only. -->
     <exclude domain="sharedpref" path="megu_account.xml" />
+    <!-- Downloaded episodes live on this phone only. The video files are in the no-backup
+         folder already; these two describe them, so they must never be restored without them. -->
+    <exclude domain="sharedpref" path="megu_downloads.xml" />
+    <exclude domain="database" path="exoplayer_internal.db" />
+    <!-- The Discord login is encrypted with a key that never leaves this phone, so a restored
+         copy on another phone could not be read. -->
+    <exclude domain="sharedpref" path="megu_discord_auth.xml" />
 </full-backup-content>

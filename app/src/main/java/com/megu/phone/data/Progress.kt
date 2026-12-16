@@ -46,9 +46,13 @@ object Progress {
             prefs = context.applicationContext
                 .getSharedPreferences("megu_progress", Context.MODE_PRIVATE)
         }
-        // Every screen that records progress starts here, so the account is ready too.
+        // Every screen that records progress starts here, so the account, settings and
+        // My List are ready too (the player can be opened without the main screen).
+        AppSettings.init(context)
+        MyList.init(context)
         Account.init(context)
         Sync.init(context)
+        Downloads.init(context)
     }
 
     private fun store(): SharedPreferences = prefs ?: error("Progress.init() was not called")
@@ -57,6 +61,7 @@ object Progress {
     private fun posKey(id: Int, ep: Int, dub: Boolean) = "pos:$profile:$id:$ep:${lang(dub)}"
     private fun doneKey(id: Int, ep: Int) = "done:$profile:$id:$ep"
     private fun contKey() = "continue:$profile"
+    private fun dismissKey(id: Int) = "dismiss:$profile:$id"
 
     fun positionFor(id: Int, ep: Int, dub: Boolean): Long =
         store().getString(posKey(id, ep, dub), null)
@@ -101,6 +106,7 @@ object Progress {
             } else {
                 removeEntry(animeId)
             }
+            MyList.markWatching(animeId)
             Sync.pushProgress(animeId, title, cover, episode, dub, positionMs, durationMs, true, nextEpisode)
             return
         }
@@ -109,7 +115,29 @@ object Progress {
         upsert(
             WatchEntry(animeId, title, cover, episode, dub, positionMs, durationMs, System.currentTimeMillis())
         )
+        MyList.markWatching(animeId)
         Sync.pushProgress(animeId, title, cover, episode, dub, positionMs, durationMs, false, nextEpisode)
+    }
+
+    /** Marks one episode as watched (or not) on this phone. */
+    fun setWatched(id: Int, episode: Int, watched: Boolean) {
+        val edit = store().edit()
+        if (watched) edit.putBoolean(doneKey(id, episode), true) else edit.remove(doneKey(id, episode))
+        edit.remove(posKey(id, episode, true)).remove(posKey(id, episode, false))
+        edit.apply()
+        version++
+    }
+
+    /** Marks every listed episode up to and including [upTo] as watched on this phone. */
+    fun markWatchedUpTo(id: Int, upTo: Int, episodes: List<Int>) {
+        val edit = store().edit()
+        for (ep in episodes) {
+            if (ep > upTo) continue
+            edit.putBoolean(doneKey(id, ep), true)
+            edit.remove(posKey(id, ep, true)).remove(posKey(id, ep, false))
+        }
+        edit.apply()
+        version++
     }
 
     /**
@@ -122,6 +150,8 @@ object Progress {
         for (e in continueWatching()) merged[e.animeId] = e
         val edit = store().edit()
         for (r in entries) {
+            // Shows you removed from "Continue watching" stay gone, unless you watched them again since.
+            if (r.updatedAt <= store().getLong(dismissKey(r.animeId), 0L)) continue
             val local = merged[r.animeId]
             if (local == null || r.updatedAt > local.updatedAt) {
                 merged[r.animeId] = r
@@ -173,8 +203,19 @@ object Progress {
     }
 
     fun removeEntry(animeId: Int) {
+        store().edit().putLong(dismissKey(animeId), System.currentTimeMillis()).apply()
         saveEntries(continueWatching().filter { it.animeId != animeId })
         Sync.pushHistoryDelete(animeId)
+    }
+
+    /** Puts a removed show back into "Continue watching" ("Undo"). */
+    fun restoreEntry(entry: WatchEntry) {
+        store().edit().remove(dismissKey(entry.animeId)).apply()
+        upsert(entry.copy(updatedAt = System.currentTimeMillis()))
+        Sync.pushProgress(
+            entry.animeId, entry.title, entry.cover, entry.episode, entry.dub,
+            entry.positionMs, entry.durationMs, false, null
+        )
     }
 
     private fun upsert(entry: WatchEntry) {
