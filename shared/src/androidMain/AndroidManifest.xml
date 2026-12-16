@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Intentionally empty. Every component, permission and the <application> settings are
+     declared once, in androidApp/src/main/AndroidManifest.xml, so the merged manifest is the
+     same as before the module split. -->
+<manifest />

@@ -1,7 +1,7 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 // The Discord Social SDK (Rich Presence). Its headers and libraries are unpacked from the
@@ -24,23 +24,22 @@ tasks.configureEach {
 }
 
 android {
-    namespace = "com.megu.phone"
-    compileSdk = 35
-    ndkVersion = "27.3.13750724"
+    // The namespace only names the generated R/BuildConfig classes. It must differ from :shared's
+    // ("com.megu.phone", which the moved code imports R and BuildConfig from), because AGP refuses
+    // two modules with one namespace. The app's identity is applicationId, and that is unchanged.
+    namespace = "com.megu.phone.app"
+    compileSdk = libs.versions.compileSdk.get().toInt()
+    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
         applicationId = "com.megu.phone"
-        minSdk = 24
-        targetSdk = 35
-        versionCode = 73
-        versionName = "0.11.37"
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
+        versionCode = libs.versions.appVersionCode.get().toInt()
+        versionName = libs.versions.appVersionName.get()
 
-        // Sent to meguanime.com in the X-Megu-App header so the site can tell this app
-        // from a scraper. The value comes from the build machine (the MEGU_APP_KEY
-        // GitHub secret) and is never stored in the repository. Empty = header not sent.
-        val appKey = (System.getenv("MEGU_APP_KEY") ?: "")
-            .replace(Regex("[^A-Za-z0-9._~+/=-]"), "")
-        buildConfigField("String", "MEGU_APP_KEY", "\"$appKey\"")
+        // (The X-Megu-App key, MEGU_APP_KEY, is read in :shared/build.gradle.kts, where the code
+        // that sends it lives.)
 
         // Only 64-bit and 32-bit ARM phones. The SDK's library is large, so no x86.
         ndk {
@@ -63,7 +62,8 @@ android {
     }
 
     // A fixed debug key, so every new build installs over the previous one
-    // without having to uninstall the app first.
+    // without having to uninstall the app first. debug.p12 is not in the repository
+    // (see .gitignore); it is expected in this folder.
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.p12")
@@ -92,7 +92,6 @@ android {
     }
     buildFeatures {
         compose = true
-        buildConfig = true
     }
     packaging {
         resources {
@@ -102,31 +101,22 @@ android {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
-    implementation(composeBom)
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
+    // All app code lives in :shared (androidMain). This module is the Android shell:
+    // MainActivity, the manifest, signing and packaging, and the native Discord bridge.
+    implementation(project(":shared"))
 
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("androidx.navigation:navigation-compose:2.8.4")
+    // What MainActivity itself uses. :shared keeps its dependencies private (implementation),
+    // so anything this module compiles against is listed here.
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
 
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("io.coil-kt:coil-compose:2.7.0")
-
-    val media3 = "1.5.1"
-    implementation("androidx.media3:media3-exoplayer:$media3")
-    implementation("androidx.media3:media3-exoplayer-hls:$media3")
-    implementation("androidx.media3:media3-exoplayer-dash:$media3")
-    implementation("androidx.media3:media3-ui:$media3")
-    implementation("androidx.media3:media3-datasource-okhttp:$media3")
-
-    // Discord Social SDK, for Rich Presence (trimmed to the ARM libraries).
+    // Discord Social SDK, for Rich Presence (trimmed to the ARM libraries). The Kotlin side in
+    // :shared only reaches it through JNI and Class.forName, so it is packaged here with the
+    // native bridge that loads it.
     implementation(files("libs/discord_partner_sdk.aar"))
     // The Discord login opens in a Custom Tab (the SDK needs this library for that).
-    implementation("androidx.browser:browser:1.8.0")
+    implementation(libs.androidx.browser)
 }

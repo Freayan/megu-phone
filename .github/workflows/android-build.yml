@@ -29,8 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GRADLE_TASK: ':app:assembleDebug'
-  KEYSTORE_DIR: app
+  GRADLE_TASK: ':androidApp:assembleDebug'
+  KEYSTORE_DIR: androidApp
 
 jobs:
   build:
@@ -41,8 +41,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Put the debug signing key in place (build machine only)
-        # app/debug.p12 is not committed (.gitignore blocks *.p12). It lives only inside
-        # project.zip, and this copy exists only on this temporary build machine.
+        # androidApp/debug.p12 is not committed (.gitignore blocks *.p12). It lives only inside
+        # project.zip (as app/debug.p12), and this copy exists only on this temporary build machine.
         run: |
           set -e
           test -f project.zip
@@ -75,7 +75,7 @@ jobs:
           if [ "$STATUS" -ne 0 ]; then
             # Put the real error messages where they are easy to find: the run summary page
             # and an annotation on the run.
-            ERRS=$(grep -E '^e: | error: |^error:' build.log | sed -E 's#file://[^ ]*/app/#app/#' | head -30)
+            ERRS=$(grep -E '^e: | error: |^error:' build.log | sed -E 's#(file://)?/home/runner/work/[^/]+/[^/]+/##' | head -30)
             WENT=$(sed -n '/^\* What went wrong/,/^\* Try/p' build.log | sed '1d;$d' | head -20)
             {
               echo "### Android build FAILED (${GRADLE_TASK})"

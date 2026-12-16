@@ -35,7 +35,7 @@
         android:usesCleartextTraffic="false">
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.megu.phone.MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:screenOrientation="portrait"
@@ -47,7 +47,7 @@
         </activity>
 
         <activity
-            android:name=".player.PlayerActivity"
+            android:name="com.megu.phone.player.PlayerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
             android:launchMode="singleTop"
@@ -55,7 +55,7 @@
             android:supportsPictureInPicture="true" />
 
         <service
-            android:name=".download.MeguDownloadService"
+            android:name="com.megu.phone.download.MeguDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

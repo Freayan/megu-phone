@@ -6,7 +6,7 @@ local.properties
 .idea/
 .DS_Store
 
-# Signing keystores: never commit a plain copy. app/debug.p12 exists only inside project.zip.
+# Signing keystores: never commit a plain copy. androidApp/debug.p12 is not in the tree; it exists only inside project.zip (as app/debug.p12).
 *.p12
 *.jks
 *.keystore

@@ -1,0 +1,100 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.compose)
+}
+
+kotlin {
+    // Source sets: commonMain, androidMain, desktopMain, plus jvmCommonMain, which Android and
+    // desktop both see. It exists so JVM-only code (OkHttp, java.*) can be shared by the two
+    // targets without a Ktor rewrite. Put code in src/jvmCommonMain/kotlin.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("jvmCommon") {
+                withAndroidTarget()
+                withJvm()
+            }
+        }
+    }
+
+    androidTarget {
+        @OptIn(ExperimentalKotlinGradlePluginApi::class)
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+
+    jvm("desktop") {
+        @OptIn(ExperimentalKotlinGradlePluginApi::class)
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            // Same version the Android app already used (via coroutines-android).
+            implementation(libs.kotlinx.coroutines.core)
+        }
+
+        // Everything the app used before the split. All the existing code still lives here, so
+        // this list is the old :app dependency list, unchanged, with the same versions.
+        androidMain.dependencies {
+            implementation(project.dependencies.platform(libs.androidx.compose.bom))
+            implementation(libs.androidx.ui)
+            implementation(libs.androidx.ui.graphics)
+            implementation(libs.androidx.material3)
+            implementation(libs.androidx.material.icons.core)
+
+            implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.lifecycle.runtime.compose)
+            implementation(libs.androidx.navigation.compose)
+
+            implementation(libs.kotlinx.coroutines.android)
+            implementation(libs.okhttp)
+            implementation(libs.coil.compose)
+
+            implementation(libs.androidx.media3.exoplayer)
+            implementation(libs.androidx.media3.exoplayer.hls)
+            implementation(libs.androidx.media3.exoplayer.dash)
+            implementation(libs.androidx.media3.ui)
+            implementation(libs.androidx.media3.datasource.okhttp)
+
+            // Custom Tab for the Discord login.
+            implementation(libs.androidx.browser)
+        }
+    }
+}
+
+android {
+    // Kept as "com.megu.phone" on purpose: the existing code imports com.megu.phone.R and
+    // com.megu.phone.BuildConfig, and this namespace is what makes those two classes appear in
+    // this module with the same names. Changing it means editing those imports in ~15 files.
+    namespace = "com.megu.phone"
+    compileSdk = libs.versions.compileSdk.get().toInt()
+
+    defaultConfig {
+        minSdk = libs.versions.minSdk.get().toInt()
+
+        // Sent to meguanime.com in the X-Megu-App header so the site can tell this app
+        // from a scraper. The value comes from the build machine (the MEGU_APP_KEY
+        // GitHub secret) and is never stored in the repository. Empty = header not sent.
+        val appKey = (System.getenv("MEGU_APP_KEY") ?: "")
+            .replace(Regex("[^A-Za-z0-9._~+/=-]"), "")
+        buildConfigField("String", "MEGU_APP_KEY", "\"$appKey\"")
+
+        // Library modules do not get VERSION_NAME in BuildConfig, but Repo.kt reads it for the
+        // User-Agent. Same value as the app's versionName (both come from the version catalog).
+        buildConfigField("String", "VERSION_NAME", "\"${libs.versions.appVersionName.get()}\"")
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+}
