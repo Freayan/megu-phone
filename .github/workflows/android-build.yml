@@ -1,0 +1,90 @@
+name: Android build check
+
+# Build-only check for the port-to-pc branch: "does the tree still build the Android app?"
+#
+# - It builds the files in the repository (not project.zip + update.zip, which is what
+#   apply-update.yml does for the phone-update flow on main).
+# - It NEVER publishes a release and NEVER uploads the APK, so nothing built here can
+#   reach the owner's phone or the Releases page.
+# - It does not use any secret. The app builds without MEGU_APP_KEY (the header is just
+#   not sent), so no key can end up in a build log or artifact.
+# - It does not run for pushes that only change docs.
+#
+# When the Android module is renamed (Agent 2), change GRADLE_TASK and KEYSTORE_DIR below
+# (KEYSTORE_DIR is the Android module's folder, where its build.gradle.kts looks for debug.p12).
+on:
+  push:
+    branches:
+      - port-to-pc
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_TASK: ':app:assembleDebug'
+  KEYSTORE_DIR: app
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Get the repository
+        uses: actions/checkout@v4
+
+      - name: Put the debug signing key in place (build machine only)
+        # app/debug.p12 is not committed (.gitignore blocks *.p12). It lives only inside
+        # project.zip, and this copy exists only on this temporary build machine.
+        run: |
+          set -e
+          test -f project.zip
+          unzip -j -o project.zip app/debug.p12 -d "$KEYSTORE_DIR/"
+          test -f "$KEYSTORE_DIR/debug.p12"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" >> "$ANDROID_HOME/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build the debug APK
+        run: |
+          set +e
+          gradle "$GRADLE_TASK" --no-daemon --stacktrace 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            # Put the real error messages where they are easy to find: the run summary page
+            # and an annotation on the run.
+            ERRS=$(grep -E '^e: | error: |^error:' build.log | sed -E 's#file://[^ ]*/app/#app/#' | head -30)
+            WENT=$(sed -n '/^\* What went wrong/,/^\* Try/p' build.log | sed '1d;$d' | head -20)
+            {
+              echo "### Android build FAILED (${GRADLE_TASK})"
+              if [ -n "$ERRS" ]; then echo; echo "Compiler errors:"; echo '```'; echo "$ERRS"; echo '```'; fi
+              if [ -n "$WENT" ]; then echo; echo "What went wrong:"; echo '```'; echo "$WENT"; echo '```'; fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            SHORT=$(printf '%s\n%s' "$ERRS" "$WENT" | head -8 | sed 's/%/%25/g' | tr '\n' '|')
+            echo "::error title=Android build failed::${SHORT}"
+          else
+            echo "### Android build OK (${GRADLE_TASK})" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$STATUS"
