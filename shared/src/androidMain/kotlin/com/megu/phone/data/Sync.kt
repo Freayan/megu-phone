@@ -1,7 +1,5 @@
 package com.megu.phone.data
 
-import android.content.Context
-import android.content.SharedPreferences
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +13,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import com.megu.phone.storage.KeyValueStore
+import com.megu.phone.storage.StoreFactory
+import com.megu.phone.storage.StoreNames
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -51,14 +52,14 @@ object Sync {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pullLock = Mutex()
-    private var prefs: SharedPreferences? = null
+    private var prefs: KeyValueStore? = null
 
     var state by mutableStateOf(SyncState())
         private set
 
-    fun init(context: Context) {
+    fun init(stores: StoreFactory) {
         if (prefs == null) {
-            prefs = context.applicationContext.getSharedPreferences("megu_sync", Context.MODE_PRIVATE)
+            prefs = stores.open(StoreNames.SYNC)
         }
     }
 

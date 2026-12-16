@@ -1,10 +1,11 @@
 package com.megu.phone.data
 
-import android.content.Context
-import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.megu.phone.storage.KeyValueStore
+import com.megu.phone.storage.StoreFactory
+import com.megu.phone.storage.StoreNames
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -33,7 +34,7 @@ data class EpisodeRow(
  * Everything is filed under [profile]; profiles arrive in a later stage.
  */
 object Progress {
-    private var prefs: SharedPreferences? = null
+    private var prefs: KeyValueStore? = null
 
     var profile: String = "default"
 
@@ -41,21 +42,21 @@ object Progress {
     var version by mutableIntStateOf(0)
         private set
 
-    fun init(context: Context) {
+    fun init(stores: StoreFactory) {
         if (prefs == null) {
-            prefs = context.applicationContext
-                .getSharedPreferences("megu_progress", Context.MODE_PRIVATE)
+            prefs = stores.open(StoreNames.PROGRESS)
         }
         // Every screen that records progress starts here, so the account, settings and
         // My List are ready too (the player can be opened without the main screen).
-        AppSettings.init(context)
-        MyList.init(context)
-        Account.init(context)
-        Sync.init(context)
-        Downloads.init(context)
+        // Android also starts Downloads next to this call (see AndroidAppData).
+        AppSettings.init(stores)
+        MyList.init(stores)
+        SearchHistory.init(stores)
+        Account.init(stores)
+        Sync.init(stores)
     }
 
-    private fun store(): SharedPreferences = prefs ?: error("Progress.init() was not called")
+    private fun store(): KeyValueStore = prefs ?: error("Progress.init() was not called")
 
     private fun lang(dub: Boolean) = if (dub) "dub" else "sub"
     private fun posKey(id: Int, ep: Int, dub: Boolean) = "pos:$profile:$id:$ep:${lang(dub)}"

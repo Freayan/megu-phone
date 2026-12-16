@@ -1,11 +1,12 @@
 package com.megu.phone.data
 
-import android.content.Context
-import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.megu.phone.storage.KeyValueStore
+import com.megu.phone.storage.StoreFactory
+import com.megu.phone.storage.StoreNames
 
 /**
  * The few things you can change on the Profile screen: how the app looks and what the
@@ -13,7 +14,7 @@ import androidx.compose.runtime.setValue
  * one redraws whatever is showing it straight away.
  */
 object AppSettings {
-    private var prefs: SharedPreferences? = null
+    private var prefs: KeyValueStore? = null
 
     /** The colour theme, by id (see MeguThemes in Theme.kt). BitChord is the default. */
     var theme by mutableStateOf("bitchord")
@@ -104,9 +105,9 @@ object AppSettings {
     // The accent colours of earlier versions, in their old order.
     private val legacyAccents = listOf("sakura", "sky", "mint", "amber", "lilac")
 
-    fun init(context: Context) {
+    fun init(stores: StoreFactory) {
         if (prefs != null) return
-        val p = context.applicationContext.getSharedPreferences("megu_settings", Context.MODE_PRIVATE)
+        val p = stores.open(StoreNames.SETTINGS)
         prefs = p
         amoled = p.getBoolean("amoled", false)
         modernUi = p.getBoolean("ui_modern", true)

@@ -14,7 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
-import com.megu.phone.data.Progress
+import com.megu.phone.data.AndroidAppData
 import com.megu.phone.ui.MeguTheme
 
 /** Full-screen video player. Opened from the details page or "Continue watching". */
@@ -25,7 +25,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Progress.init(this)
+        AndroidAppData.init(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)

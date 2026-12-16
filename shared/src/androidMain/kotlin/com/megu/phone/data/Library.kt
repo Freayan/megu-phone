@@ -1,10 +1,11 @@
 package com.megu.phone.data
 
-import android.content.Context
-import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.megu.phone.storage.KeyValueStore
+import com.megu.phone.storage.StoreFactory
+import com.megu.phone.storage.StoreNames
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,27 +65,25 @@ data class SavedAnime(
     val status: String = ListStatus.PLAN
 )
 
-private const val LIB_PREFS = "megu_library"
-
-private fun libPrefs(context: Context): SharedPreferences =
-    context.applicationContext.getSharedPreferences(LIB_PREFS, Context.MODE_PRIVATE)
+// My List and Search history share one store ("megu_library"), as they always did.
+private fun libStore(stores: StoreFactory): KeyValueStore = stores.open(StoreNames.LIBRARY)
 
 /**
  * "My List", stored on the phone and filed under the current profile.
  * [version] goes up on every change, so screens that read it redraw by themselves.
  */
 object MyList {
-    private var prefs: SharedPreferences? = null
+    private var prefs: KeyValueStore? = null
 
     /** Read this inside a composable to be redrawn whenever the list changes. */
     var version by mutableIntStateOf(0)
         private set
 
-    fun init(context: Context) {
-        if (prefs == null) prefs = libPrefs(context)
+    fun init(stores: StoreFactory) {
+        if (prefs == null) prefs = libStore(stores)
     }
 
-    private fun store(): SharedPreferences = prefs ?: error("MyList.init() was not called")
+    private fun store(): KeyValueStore = prefs ?: error("MyList.init() was not called")
 
     private fun key() = "mylist:${Progress.profile}"
 
@@ -226,14 +225,14 @@ object MyList {
 
 /** The last few things typed into Search, newest first. */
 object SearchHistory {
-    private var prefs: SharedPreferences? = null
+    private var prefs: KeyValueStore? = null
     private const val MAX = 8
 
-    fun init(context: Context) {
-        if (prefs == null) prefs = libPrefs(context)
+    fun init(stores: StoreFactory) {
+        if (prefs == null) prefs = libStore(stores)
     }
 
-    private fun store(): SharedPreferences = prefs ?: error("SearchHistory.init() was not called")
+    private fun store(): KeyValueStore = prefs ?: error("SearchHistory.init() was not called")
 
     private fun key() = "searches:${Progress.profile}"
 

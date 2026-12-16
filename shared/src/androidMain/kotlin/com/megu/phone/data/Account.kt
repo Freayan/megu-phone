@@ -1,7 +1,5 @@
 package com.megu.phone.data
 
-import android.content.Context
-import android.content.SharedPreferences
 import android.os.Build
 import android.util.Base64
 import android.util.Log
@@ -14,6 +12,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import com.megu.phone.storage.KeyValueStore
+import com.megu.phone.storage.StoreFactory
+import com.megu.phone.storage.StoreNames
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
@@ -61,10 +62,9 @@ object Account {
     /** The public client key of meguanime.com's backend (the same one the TV app ships with). */
     const val SUPABASE_KEY = "sb_publishable_dgmcGYwvKETM0QCkGE-FWQ_vpBtEoPl"
 
-    private const val PREFS = "megu_account"
     private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
 
-    private var prefs: SharedPreferences? = null
+    private var prefs: KeyValueStore? = null
     private var access: String? = null
     private var refresh: String? = null
     private var expiresAt: Long = 0L
@@ -83,9 +83,9 @@ object Account {
             return c.id.ifBlank { jwtSubject(access) }
         }
 
-    fun init(context: Context) {
+    fun init(stores: StoreFactory) {
         if (prefs != null) return
-        val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val p = stores.open(StoreNames.ACCOUNT)
         prefs = p
         access = p.getString("access", null)
         refresh = p.getString("refresh", null)
