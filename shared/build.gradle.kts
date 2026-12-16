@@ -132,3 +132,9 @@ android {
         buildConfig = true
     }
 }
+
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.megu.phone.generated.resources"
+}

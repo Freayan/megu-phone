@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,13 +55,12 @@ import com.megu.phone.data.AppSettings
 import com.megu.phone.data.DlState
 import com.megu.phone.data.DownloadItem
 import com.megu.phone.data.Downloads
-import com.megu.phone.player.PlayerActivity
 import java.io.File
 
 /** Everything saved for offline watching, with how much space it takes. */
 @Composable
-fun DownloadsScreen(onOpenAnime: (Int) -> Unit) {
-    val context = LocalContext.current
+actual fun DownloadsScreen(onOpenAnime: (Int) -> Unit) {
+    val playerLauncher = rememberPlayerLauncher()
 
     // Reading the version redraws this screen as downloads progress.
     val version = Downloads.version
@@ -166,7 +164,7 @@ fun DownloadsScreen(onOpenAnime: (Int) -> Unit) {
                         DownloadRow(
                             item = item,
                             onPlay = {
-                                PlayerActivity.start(context, item.animeId, item.episode, item.dub)
+                                playerLauncher.open(item.animeId, item.episode, item.dub)
                             },
                             onAskDelete = { confirmOne = item }
                         )

@@ -1,5 +1,7 @@
 package com.megu.phone.ui
 
+import com.megu.phone.generated.resources.Res
+
 import com.megu.phone.data.AppSettings
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.remember
@@ -53,14 +55,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import com.megu.phone.R
+import coil3.compose.AsyncImage
 import com.megu.phone.data.Anime
 import com.megu.phone.data.meta
 import com.megu.phone.data.scoreText
@@ -552,7 +553,7 @@ fun EpisodeRow(
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            painterResource(R.drawable.ic_play),
+                            painterResource(Res.drawable.ic_play),
                             contentDescription = null,
                             tint = titleColor,
                             modifier = Modifier.size(14.dp)
@@ -569,14 +570,14 @@ fun EpisodeRow(
             }
             if (playing) {
                 Icon(
-                    painterResource(R.drawable.ic_equalizer),
+                    painterResource(Res.drawable.ic_equalizer),
                     contentDescription = "Playing now",
                     tint = if (current) palette.onAccent else palette.accent,
                     modifier = Modifier.padding(horizontal = 4.dp).size(24.dp)
                 )
             } else if (watched) {
                 Icon(
-                    painterResource(R.drawable.ic_watched),
+                    painterResource(Res.drawable.ic_watched),
                     contentDescription = "Watched",
                     tint = titleColor,
                     modifier = Modifier.padding(horizontal = 4.dp).size(24.dp)

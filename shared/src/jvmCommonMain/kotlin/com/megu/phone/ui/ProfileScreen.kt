@@ -1,10 +1,7 @@
 package com.megu.phone.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import com.megu.phone.generated.resources.Res
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,16 +42,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.AnnotatedString
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import com.megu.phone.R
+import coil3.compose.AsyncImage
 import com.megu.phone.data.Account
 import com.megu.phone.data.LinkPoll
 import com.megu.phone.data.LinkSession
@@ -217,7 +215,7 @@ private fun SyncCard() {
                 }
                 hasSynced -> {
                     Icon(
-                        painterResource(R.drawable.ic_watched),
+                        painterResource(Res.drawable.ic_watched),
                         contentDescription = null,
                         tint = palette.accent,
                         modifier = Modifier.size(20.dp)
@@ -262,7 +260,7 @@ private fun SyncCard() {
                 )
                 Spacer(Modifier.width(8.dp))
                 Icon(
-                    painterResource(R.drawable.ic_sync),
+                    painterResource(Res.drawable.ic_sync),
                     contentDescription = null,
                     tint = tint,
                     modifier = Modifier.size(22.dp)
@@ -290,14 +288,15 @@ private fun StatusPill(text: String, color: androidx.compose.ui.graphics.Color, 
 
 @Composable
 private fun SignedOut() {
-    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf<LinkSession?>(null) }
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     var offline by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(platformCurrentTimeMillis()) }
 
     val active = session
     if (active != null) {
@@ -306,7 +305,7 @@ private fun SignedOut() {
         LaunchedEffect(active.deviceCode) {
             var wait = active.intervalMs
             while (true) {
-                if (System.currentTimeMillis() >= active.expiresAt) {
+                if (platformCurrentTimeMillis() >= active.expiresAt) {
                     session = null
                     problem = "That code expired. Tap the button to get a new one."
                     break
@@ -341,7 +340,7 @@ private fun SignedOut() {
         // Ticks once a second so the countdown moves.
         LaunchedEffect(active.deviceCode) {
             while (true) {
-                now = System.currentTimeMillis()
+                now = platformCurrentTimeMillis()
                 delay(1_000L)
             }
         }
@@ -389,7 +388,7 @@ private fun SignedOut() {
         )
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
-            onClick = { openSite(context, active.verifyUrl) },
+            onClick = { openSite(uriHandler, active.verifyUrl) },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Open meguanime.com") }
 
@@ -418,7 +417,7 @@ private fun SignedOut() {
             )
         }
         TextButton(onClick = {
-            copyText(context, active.userCode)
+            clipboard.setText(AnnotatedString(active.userCode))
             copied = true
         }) { Text(if (copied) "Copied" else "Copy code") }
 
@@ -446,28 +445,17 @@ private fun SignedOut() {
 
 // -------------------------------------------------------------------- helpers
 
-/** Opens the site in the browser. Only ever opens meguanime.com addresses. */
-private fun openSite(context: Context, url: String) {
-    val parsed = Uri.parse(url)
-    val host = parsed.host.orEmpty()
-    val ok = parsed.scheme == "https" && (host == "meguanime.com" || host.endsWith(".meguanime.com"))
-    val target = if (ok) url else Account.DEFAULT_VERIFY_URL
-    try {
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(target)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-    } catch (e: Exception) {
-        // No browser available: nothing to do.
-    }
-}
-
-private fun copyText(context: Context, text: String) {
-    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("meguanime code", text))
+/** Opens only HTTPS links belonging to meguanime.com. */
+private fun openSite(uriHandler: androidx.compose.ui.platform.UriHandler, url: String) {
+    val host = url.removePrefix("https://").substringBefore('/').lowercase()
+    val target = if (url.startsWith("https://") &&
+        (host == "meguanime.com" || host.endsWith(".meguanime.com"))) url
+    else Account.DEFAULT_VERIFY_URL
+    runCatching { uriHandler.openUri(target) }
 }
 
 private fun ago(at: Long): String {
-    val s = ((System.currentTimeMillis() - at) / 1000L).coerceAtLeast(0L)
+    val s = ((platformCurrentTimeMillis() - at) / 1000L).coerceAtLeast(0L)
     return when {
         s < 60L -> "just now"
         s < 3_600L -> unitsAgo(s / 60L, "minute")

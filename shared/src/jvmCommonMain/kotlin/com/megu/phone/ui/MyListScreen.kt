@@ -1,5 +1,7 @@
 package com.megu.phone.ui
 
+import com.megu.phone.generated.resources.Res
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +69,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -75,8 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.megu.phone.data.AppSettings
-import coil.compose.AsyncImage
-import com.megu.phone.R
+import coil3.compose.AsyncImage
 import com.megu.phone.data.ListStatus
 import com.megu.phone.data.MyList
 import com.megu.phone.data.SavedAnime
@@ -454,7 +455,7 @@ private fun ListSearchBar(
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
                         Icon(
-                            painterResource(R.drawable.ic_sort),
+                            painterResource(Res.drawable.ic_sort),
                             contentDescription = "Sort",
                             tint = accent
                         )

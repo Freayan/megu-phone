@@ -1,11 +1,7 @@
 package com.megu.phone.ui
 
-import android.app.Activity
-import android.content.Intent
-import android.speech.RecognizerIntent
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import com.megu.phone.generated.resources.Res
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,15 +49,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.megu.phone.R
 import com.megu.phone.data.Anime
 import com.megu.phone.data.Repo
 import com.megu.phone.data.friendlyMessage
@@ -69,7 +63,6 @@ import com.megu.phone.data.SearchHistory
 import com.megu.phone.data.SearchSpec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import java.util.Calendar
 
 // What the filter menus offer. First item of each pair is what AniList wants, second is what you see.
 private val SORTS = listOf(
@@ -101,7 +94,6 @@ private val FORMATS = listOf(
 
 @Composable
 fun SearchScreen(onOpen: (Int) -> Unit) {
-    val context = LocalContext.current
     val focus = LocalFocusManager.current
     val fieldFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
@@ -137,7 +129,7 @@ fun SearchScreen(onOpen: (Int) -> Unit) {
         sort = sort
     )
     val active = spec.text.isNotEmpty() || spec.hasFilters
-    val thisYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
+    val thisYear = remember { platformCurrentYear() }
     val years = remember(thisYear) { (thisYear + 1 downTo 1990).map { it.toString() to it.toString() } }
 
     fun clearFilters() {
@@ -149,41 +141,12 @@ fun SearchScreen(onOpen: (Int) -> Unit) {
         searchTick++
     }
 
-    // ---------------------------------------------------------------- voice
-    val speech = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-                ?.trim()
-            if (!spoken.isNullOrEmpty()) {
-                query = spoken
-                searchTick++
-                SearchHistory.add(spoken)
-                historyTick++
-            }
-        }
-    }
-
-    fun startVoice() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-            )
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say an anime title")
-        }
-        try {
-            speech.launch(intent)
-        } catch (e: Exception) {
-            Toast.makeText(
-                context,
-                "Voice search isn't available on this phone. Install or enable Google voice typing.",
-                Toast.LENGTH_LONG
-            ).show()
-        }
+    // -------------------------------------------------------- platform voice search
+    val voiceSearch = rememberVoiceSearch { spoken ->
+        query = spoken
+        searchTick++
+        SearchHistory.add(spoken)
+        historyTick++
     }
 
     // ------------------------------------------------------------- data
@@ -253,11 +216,10 @@ fun SearchScreen(onOpen: (Int) -> Unit) {
                             Icon(Icons.Filled.Close, contentDescription = "Clear")
                         }
                     }
-                    IconButton(onClick = { startVoice() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_mic),
-                            contentDescription = "Voice search"
-                        )
+                    if (supportsVoiceSearch && voiceSearch != null) {
+                        IconButton(onClick = { voiceSearch.invoke() }) {
+                            Icon(painter = painterResource(Res.drawable.ic_mic), contentDescription = "Voice search")
+                        }
                     }
                 }
             },
@@ -453,7 +415,7 @@ private fun FilterMenu(
             label = { Text(shown) },
             trailingIcon = {
                 Icon(
-                    painterResource(R.drawable.ic_expand_more),
+                    painterResource(Res.drawable.ic_expand_more),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )

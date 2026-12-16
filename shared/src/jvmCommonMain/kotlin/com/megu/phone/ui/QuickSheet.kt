@@ -1,6 +1,7 @@
 package com.megu.phone.ui
 
-import android.content.Context
+import com.megu.phone.generated.resources.Res
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -30,13 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.megu.phone.R
+import coil3.compose.AsyncImage
 import com.megu.phone.data.AppSettings
 import com.megu.phone.data.Anime
 import com.megu.phone.data.MyList
@@ -44,7 +43,6 @@ import com.megu.phone.data.Progress
 import com.megu.phone.data.Repo
 import com.megu.phone.data.canDub
 import com.megu.phone.data.meta
-import com.megu.phone.player.PlayerActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -52,24 +50,24 @@ import kotlinx.coroutines.launch
  * Plays [episode] of a show. If you prefer Dub (Profile > Settings) it is used when the show
  * has a dub for that episode, otherwise it plays Sub.
  */
-fun startPlayback(context: Context, scope: CoroutineScope, animeId: Int, episode: Int) {
+fun startPlayback(playerLauncher: PlayerLauncher, scope: CoroutineScope, animeId: Int, episode: Int) {
     if (!AppSettings.defaultDub) {
-        PlayerActivity.start(context, animeId, episode, false)
+        playerLauncher.open(animeId, episode, false)
         return
     }
     scope.launch {
         val dub = canDub(Repo.langInfo(animeId), episode)
-        PlayerActivity.start(context, animeId, episode, dub)
+        playerLauncher.open(animeId, episode, dub)
     }
 }
 
 /** Plays a show: continues where you left off, or starts at episode 1. */
-fun playShow(context: Context, scope: CoroutineScope, animeId: Int) {
+fun playShow(playerLauncher: PlayerLauncher, scope: CoroutineScope, animeId: Int) {
     val resume = Progress.continueWatching().firstOrNull { it.animeId == animeId }
     if (resume != null) {
-        PlayerActivity.start(context, animeId, resume.episode, resume.dub)
+        playerLauncher.open(animeId, resume.episode, resume.dub)
     } else {
-        startPlayback(context, scope, animeId, 1)
+        startPlayback(playerLauncher, scope, animeId, 1)
     }
 }
 
@@ -110,7 +108,7 @@ fun QuickSheet(
     onDismiss: () -> Unit,
     onOpen: (Int) -> Unit
 ) {
-    val context = LocalContext.current
+    val playerLauncher = rememberPlayerLauncher()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val saved = remember(MyList.version, anime.id) { MyList.contains(anime.id) }
     val resume = remember(anime.id) {
@@ -161,10 +159,10 @@ fun QuickSheet(
             SheetAction(
                 label = if (resume != null) "Continue episode ${resume.episode}" else "Play episode 1",
                 leading = {
-                    Icon(painterResource(R.drawable.ic_play), contentDescription = null)
+                    Icon(painterResource(Res.drawable.ic_play), contentDescription = null)
                 },
                 onClick = {
-                    playShow(context, scope, anime.id)
+                    playShow(playerLauncher, scope, anime.id)
                     onDismiss()
                 }
             )

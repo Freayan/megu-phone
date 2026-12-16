@@ -1,5 +1,7 @@
 package com.megu.phone.ui
 
+import com.megu.phone.generated.resources.Res
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,15 +57,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import coil.compose.AsyncImage
-import com.megu.phone.R
+import coil3.compose.AsyncImage
 import com.megu.phone.data.Anime
 import com.megu.phone.data.AppSettings
 import com.megu.phone.data.LoadProblem
@@ -76,7 +76,6 @@ import com.megu.phone.data.WatchEntry
 import com.megu.phone.data.classifyFailure
 import com.megu.phone.data.friendlyMessage
 import com.megu.phone.data.scoreText
-import com.megu.phone.player.PlayerActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -126,7 +125,7 @@ fun HomeScreen(
     onGoToDownloads: () -> Unit,
     onOpenProfile: () -> Unit
 ) {
-    val context = LocalContext.current
+    val playerLauncher = rememberPlayerLauncher()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
@@ -148,7 +147,7 @@ fun HomeScreen(
     var retrying by remember { mutableStateOf(false) }
     // After HTTP 429: no request is sent before this time (Retry-After).
     var blockedUntil by remember { mutableLongStateOf(0L) }
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var nowMs by remember { mutableLongStateOf(platformCurrentTimeMillis()) }
     var lastAutoReload by remember { mutableLongStateOf(0L) }
     val online = NetworkMonitor.online
 
@@ -161,7 +160,7 @@ fun HomeScreen(
             airing is Load.Ready || topRated is Load.Ready
 
         // A 429 told us to wait: don't ask again before that, whoever asked.
-        if (System.currentTimeMillis() < blockedUntil) {
+        if (platformCurrentTimeMillis() < blockedUntil) {
             refreshing = false
             retrying = false
             return@LaunchedEffect
@@ -211,7 +210,7 @@ fun HomeScreen(
             val cause = (row as? Load.Failed)?.cause ?: continue
             val c = classifyFailure(cause)
             if (c is LoadProblem.RateLimited) {
-                blockedUntil = maxOf(blockedUntil, System.currentTimeMillis() + c.waitSeconds * 1000L)
+                blockedUntil = maxOf(blockedUntil, platformCurrentTimeMillis() + c.waitSeconds * 1000L)
             }
         }
         problem = if (anyReady) null else pickProblem(rows)
@@ -220,11 +219,11 @@ fun HomeScreen(
 
     // Counts the 429 wait down on screen.
     LaunchedEffect(problem, blockedUntil) {
-        while (System.currentTimeMillis() < blockedUntil) {
-            nowMs = System.currentTimeMillis()
+        while (platformCurrentTimeMillis() < blockedUntil) {
+            nowMs = platformCurrentTimeMillis()
             delay(500)
         }
-        nowMs = System.currentTimeMillis()
+        nowMs = platformCurrentTimeMillis()
     }
 
     // Keep watching the connection while a problem screen is up.
@@ -237,7 +236,7 @@ fun HomeScreen(
             // Internet is back. Wait a moment (quick on/off flapping restarts this wait), then
             // reload once, and never more often than every few seconds.
             delay(1_500)
-            val now = System.currentTimeMillis()
+            val now = platformCurrentTimeMillis()
             if (NetworkMonitor.online && problem != null && !retrying &&
                 now >= blockedUntil && now - lastAutoReload >= AUTO_RELOAD_GAP_MS
             ) {
@@ -250,7 +249,7 @@ fun HomeScreen(
 
     val onTryAgain: () -> Unit = {
         // Ignore extra taps while an attempt is already running.
-        if (!retrying && System.currentTimeMillis() >= blockedUntil) {
+        if (!retrying && platformCurrentTimeMillis() >= blockedUntil) {
             retrying = true
             if (NetworkMonitor.refresh()) {
                 Repo.clearPageCache()
@@ -325,7 +324,7 @@ fun HomeScreen(
                         item(key = "continue") {
                             ContinueRow(
                                 entries = continueEntries,
-                                onPlay = { e -> PlayerActivity.start(context, e.animeId, e.episode, e.dub) },
+                                onPlay = { e -> playerLauncher.open(e.animeId, e.episode, e.dub) },
                                 onRemove = removeFromContinue
                             )
                         }
@@ -531,7 +530,7 @@ private fun HeroPage(anime: Anime, onOpen: (Int) -> Unit, onPlay: (Anime) -> Uni
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { onPlay(anime) }) {
                     Icon(
-                        painterResource(R.drawable.ic_play),
+                        painterResource(Res.drawable.ic_play),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -632,7 +631,7 @@ private fun ContinueCard(entry: WatchEntry, onPlay: () -> Unit, onRemove: () -> 
                     )
             )
             Icon(
-                painterResource(R.drawable.ic_play),
+                painterResource(Res.drawable.ic_play),
                 contentDescription = "Play",
                 tint = OnImage.content,
                 modifier = Modifier

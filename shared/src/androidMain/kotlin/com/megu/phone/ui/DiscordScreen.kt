@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
  * test button is pressed or a video is playing with the switch on.
  */
 @Composable
-fun DiscordScreen(onBack: () -> Unit) {
+actual fun DiscordScreen(onBack: () -> Unit) {
     val palette = MaterialTheme.megu
     val context = LocalContext.current
     var pickActivity by remember { mutableStateOf(false) }

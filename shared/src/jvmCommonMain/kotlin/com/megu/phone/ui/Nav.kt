@@ -1,5 +1,8 @@
 package com.megu.phone.ui
 
+import com.megu.phone.generated.resources.Res
+import org.jetbrains.compose.resources.DrawableResource
+
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -20,7 +23,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.animateColorAsState
-import androidx.annotation.DrawableRes
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -60,7 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -69,26 +72,34 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.megu.phone.R
 import com.megu.phone.data.AppSettings
+import com.megu.phone.data.Repo
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 
 private data class Tab(
     val route: String,
     val label: String,
     val icon: ImageVector? = null,
-    @DrawableRes val iconRes: Int? = null
+    val iconRes: DrawableResource? = null
 )
 
 private val tabs = listOf(
     Tab("home", "Home", Icons.Filled.Home),
     Tab("search", "Search", Icons.Filled.Search),
     Tab("mylist", "My List", Icons.Filled.Favorite),
-    Tab("downloads", "Downloads", iconRes = R.drawable.ic_download),
+    Tab("downloads", "Downloads", iconRes = Res.drawable.ic_download),
     Tab("profile", "Profile", Icons.Filled.Person)
 )
 
 @Composable
 fun MeguApp() {
+    setSingletonImageLoaderFactory { context ->
+        ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { Repo.client })) }
+            .build()
+    }
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route

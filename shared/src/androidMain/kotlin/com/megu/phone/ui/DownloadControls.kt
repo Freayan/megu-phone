@@ -71,7 +71,7 @@ fun downloadStatus(item: DownloadItem): String {
  * just before a download starts; it asks once and never again. Downloads work either way.
  */
 @Composable
-fun rememberNotificationAsker(): () -> Unit {
+actual fun rememberNotificationAsker(): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     return remember {
@@ -100,7 +100,7 @@ fun rememberNotificationAsker(): () -> Unit {
  * or saved, tap for pause / resume / cancel / delete.
  */
 @Composable
-fun EpisodeDownloadButton(
+actual fun EpisodeDownloadButton(
     anime: Anime,
     episode: Int,
     dub: Boolean,

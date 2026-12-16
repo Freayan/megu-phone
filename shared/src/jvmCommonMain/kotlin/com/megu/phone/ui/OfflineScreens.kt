@@ -1,5 +1,7 @@
 package com.megu.phone.ui
 
+import com.megu.phone.generated.resources.Res
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,13 +48,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.megu.phone.R
 import com.megu.phone.data.LoadProblem
 
 // Every colour on these screens comes from the current theme.
@@ -213,7 +214,7 @@ fun HomeProblemScreen(
             Primary.Downloads -> {
                 AccentButton(label = "Go to Downloads", onClick = onGoToDownloads) {
                     Icon(
-                        painterResource(R.drawable.ic_download),
+                        painterResource(Res.drawable.ic_download),
                         contentDescription = null,
                         tint = MaterialTheme.megu.onAccent,
                         modifier = Modifier.size(24.dp)
@@ -309,7 +310,7 @@ private fun DownloadsCard(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            painterResource(R.drawable.ic_download),
+            painterResource(Res.drawable.ic_download),
             contentDescription = null,
             tint = MaterialTheme.megu.textPrimary,
             modifier = Modifier.size(30.dp)

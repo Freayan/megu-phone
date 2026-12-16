@@ -1,5 +1,7 @@
 package com.megu.phone.ui
 
+import com.megu.phone.generated.resources.Res
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,8 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,13 +65,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import coil.compose.AsyncImage
-import com.megu.phone.R
+import coil3.compose.AsyncImage
 import com.megu.phone.data.Anime
 import com.megu.phone.data.friendlyMessage
 import com.megu.phone.data.AppSettings
-import com.megu.phone.data.DlState
-import com.megu.phone.data.Downloads
 import com.megu.phone.data.EpisodeMeta
 import com.megu.phone.data.LangInfo
 import com.megu.phone.data.ListStatus
@@ -81,7 +79,6 @@ import com.megu.phone.data.episodeList
 import com.megu.phone.data.meta
 import com.megu.phone.data.prettyStatus
 import com.megu.phone.data.scoreText
-import com.megu.phone.player.PlayerActivity
 import kotlinx.coroutines.CancellationException
 
 /** Long shows are split into pages of this many episodes. */
@@ -92,7 +89,7 @@ private const val TOOLS_FROM = 12
 
 @Composable
 fun DetailsScreen(id: Int, onBack: () -> Unit, onOpen: (Int) -> Unit) {
-    val context = LocalContext.current
+    val playerLauncher = rememberPlayerLauncher()
     var state by remember(id) { mutableStateOf<Load<Anime>>(Load.Loading) }
     var lang by remember(id) { mutableStateOf<LangInfo?>(null) }
     var epMeta by remember(id) { mutableStateOf<Map<Int, EpisodeMeta>>(emptyMap()) }
@@ -135,7 +132,7 @@ fun DetailsScreen(id: Int, onBack: () -> Unit, onOpen: (Int) -> Unit) {
                     epMeta = epMeta,
                     tick = tick,
                     onOpen = onOpen,
-                    onPlay = { ep, dub -> PlayerActivity.start(context, s.data.id, ep, dub) }
+                    onPlay = { ep, dub -> playerLauncher.open(s.data.id, ep, dub) }
                 )
             }
         }
@@ -345,7 +342,7 @@ private fun DetailsContent(
                             Text("In My List · ${ListStatus.label(saved)}")
                             Spacer(Modifier.width(4.dp))
                             Icon(
-                                painterResource(R.drawable.ic_expand_more),
+                                painterResource(Res.drawable.ic_expand_more),
                                 contentDescription = "Change status",
                                 modifier = Modifier.size(18.dp)
                             )
@@ -501,9 +498,7 @@ private fun DetailsContent(
             items(visible, key = { it }) { n ->
                 val info = epMeta[n]
                 // Reading the version redraws the row when its download finishes or is deleted.
-                val saved = remember(Downloads.version, anime.id, n, dubOn) {
-                    Downloads.item(anime.id, n, dubOn)?.state == DlState.Completed
-                }
+                val saved = isEpisodeDownloaded(anime.id, n, dubOn)
                 EpisodeRow(
                     number = n,
                     title = info?.title,
@@ -580,7 +575,7 @@ private fun DetailsContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_play),
+                        painterResource(Res.drawable.ic_play),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -674,40 +669,21 @@ private fun DetailsContent(
                 SheetAction(
                     label = "Play episode $n",
                     leading = {
-                        Icon(painterResource(R.drawable.ic_play), contentDescription = null)
+                        Icon(painterResource(Res.drawable.ic_play), contentDescription = null)
                     },
                     onClick = {
                         sheetEpisode = null
                         onPlay(n, dubOn)
                     }
                 )
-                val dlVersion = Downloads.version
-                val saved = remember(dlVersion, n, dubOn) { Downloads.item(anime.id, n, dubOn) }
-                if (saved == null) {
-                    SheetAction(
-                        label = "Download episode $n",
-                        leading = {
-                            Icon(painterResource(R.drawable.ic_download), contentDescription = null)
-                        },
-                        onClick = {
-                            sheetEpisode = null
-                            askNotifications()
-                            Downloads.start(anime, n, dubOn, info)
-                        }
-                    )
-                } else if (saved.state == DlState.Completed) {
-                    SheetAction(
-                        label = "Delete download",
-                        color = MaterialTheme.colorScheme.error,
-                        leading = {
-                            Icon(painterResource(R.drawable.ic_download_done), contentDescription = null)
-                        },
-                        onClick = {
-                            sheetEpisode = null
-                            Downloads.remove(saved.key)
-                        }
-                    )
-                }
+                EpisodeDownloadSheetActions(
+                    anime = anime,
+                    episode = n,
+                    dub = dubOn,
+                    info = info,
+                    onBeforeStart = askNotifications,
+                    onDismiss = { sheetEpisode = null }
+                )
                 SheetAction(
                     label = if (watched) "Mark as not watched" else "Mark as watched",
                     leading = {
