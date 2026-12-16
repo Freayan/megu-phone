@@ -36,6 +36,15 @@ kotlin {
         commonMain.dependencies {
             // Same version the Android app already used (via coroutines-android).
             implementation(libs.kotlinx.coroutines.core)
+
+            // The Compose compiler plugin is applied to every compilation of this module, and it
+            // refuses to compile without the Compose runtime on the classpath (Android gets it
+            // from the BOM below, desktop needs this). On Android this resolves to the same
+            // androidx runtime as before: Compose Multiplatform 1.7.0 maps to Compose 1.7.1,
+            // and the BOM's 1.7.4 is higher, so the BOM wins. Re-check that with
+            //   ./gradlew :androidApp:dependencies --configuration debugRuntimeClasspath
+            // before adding more org.jetbrains.compose artifacts here.
+            implementation(compose.runtime)
         }
 
         // Common tests run on the JVM with ./gradlew :shared:desktopTest.
