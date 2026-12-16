@@ -1,0 +1,5 @@
+# Gradle wrapper: the shell script must keep LF (it runs on Linux, macOS and CI);
+# cmd.exe misparses a .bat file with LF-only line endings, so that one is CRLF.
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

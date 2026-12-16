@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
 }
 
 kotlin {
@@ -35,6 +36,11 @@ kotlin {
         commonMain.dependencies {
             // Same version the Android app already used (via coroutines-android).
             implementation(libs.kotlinx.coroutines.core)
+        }
+
+        // Common tests run on the JVM with ./gradlew :shared:desktopTest.
+        commonTest.dependencies {
+            implementation(kotlin("test"))
         }
 
         // Everything the app used before the split. All the existing code still lives here, so

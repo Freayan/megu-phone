@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MeguPhone"
-include(":shared", ":androidApp")
+include(":shared", ":androidApp", ":desktopApp")

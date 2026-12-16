@@ -1,0 +1,81 @@
+name: Desktop build check
+
+# Build-only check for the port-to-pc branch: "does the desktop target still compile, and do the
+# shared tests pass?" It is the desktop counterpart of android-build.yml, with the same rules:
+#
+# - It NEVER publishes a release and NEVER uploads anything.
+# - It does not use any secret.
+# - It does not run for pushes that only change docs.
+#
+# It builds with the Gradle wrapper that is in the repository (./gradlew), so a green run also
+# shows that the wrapper works. It cannot open the window (the runner has no display); the
+# window itself has to be checked by a person: ./gradlew :desktopApp:run
+#
+# The Windows installer workflow (desktop-windows.yml) belongs to Agent 7. This file stays a
+# plain check; Agent 7 may extend it or fold it into theirs.
+on:
+  push:
+    branches:
+      - port-to-pc
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_TASKS: ':shared:desktopTest :desktopApp:compileKotlin'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        # :shared also applies the Android plugin, so Gradle needs an SDK to configure the build,
+        # even though no Android task runs here.
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" >> "$ANDROID_HOME/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Set up Gradle
+        # No gradle-version: this uses the repository's wrapper (gradle/wrapper).
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile the desktop app and run the shared tests
+        run: |
+          set +e
+          ./gradlew $GRADLE_TASKS --no-daemon --stacktrace 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            # Same idea as android-build.yml: put the real error text where it is easy to find.
+            ERRS=$(grep -E '^e: | error: |^error:| FAILED$' build.log | sed -E 's#(file://)?/home/runner/work/[^/]+/[^/]+/##' | head -30)
+            WENT=$(sed -n '/^\* What went wrong/,/^\* Try/p' build.log | sed '1d;$d' | head -20)
+            {
+              echo "### Desktop build FAILED ($GRADLE_TASKS)"
+              if [ -n "$ERRS" ]; then echo; echo "Compiler errors and failed tests:"; echo '```'; echo "$ERRS"; echo '```'; fi
+              if [ -n "$WENT" ]; then echo; echo "What went wrong:"; echo '```'; echo "$WENT"; echo '```'; fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            SHORT=$(printf '%s\n%s' "$ERRS" "$WENT" | head -8 | sed 's/%/%25/g' | tr '\n' '|')
+            echo "::error title=Desktop build failed::${SHORT}"
+          else
+            echo "### Desktop build OK ($GRADLE_TASKS)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$STATUS"
