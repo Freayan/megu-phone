@@ -1,9 +1,5 @@
 package com.megu.phone.ui
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -13,14 +9,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -310,12 +303,6 @@ private fun buildScheme(p: MeguPalette): ColorScheme = darkColorScheme(
     onError = Color(0xFF3A0000)
 )
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 @Composable
 fun MeguTheme(content: @Composable () -> Unit) {
     val base = paletteFor(AppSettings.theme)
@@ -323,11 +310,7 @@ fun MeguTheme(content: @Composable () -> Unit) {
     val palette = remember(base, pure) { if (pure) base.withPureBlack() else base }
     val scheme = remember(palette) { buildScheme(palette) }
 
-    // Keep the window behind the app the same colour, so there is no flash on rotate or resume.
-    val view = LocalView.current
-    SideEffect {
-        view.context.findActivity()?.window?.setBackgroundDrawable(ColorDrawable(palette.background.toArgb()))
-    }
+    PlatformThemeEffects(palette.background)
 
     androidx.compose.runtime.CompositionLocalProvider(LocalPalette provides palette) {
         MaterialTheme(

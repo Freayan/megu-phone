@@ -45,6 +45,14 @@ kotlin {
             //   ./gradlew :androidApp:dependencies --configuration debugRuntimeClasspath
             // before adding more org.jetbrains.compose artifacts here.
             implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.material3)
+            implementation(compose.materialIconsExtended)
+            implementation(compose.components.resources)
+            implementation(libs.multiplatform.navigation.compose)
+            implementation(libs.multiplatform.lifecycle.runtime.compose)
+            implementation(libs.coil3.compose)
+            implementation(libs.coil3.network.okhttp)
 
             // JSON element tree (JsonObject, JsonArray...) for the data layer. It replaces
             // org.json, which only exists on Android. See data/JsonCompat.kt.
@@ -76,8 +84,6 @@ kotlin {
 
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.activity.compose)
-            implementation(libs.androidx.lifecycle.runtime.compose)
-            implementation(libs.androidx.navigation.compose)
 
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.okhttp)
