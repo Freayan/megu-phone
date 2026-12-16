@@ -74,6 +74,8 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Build the APK
+        env:
+          MEGU_APP_KEY: ${{ secrets.MEGU_APP_KEY }}
         run: |
           cd "$ROOT"
           set +e
