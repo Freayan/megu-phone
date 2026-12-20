@@ -25,7 +25,11 @@ import com.music.bitchord.ui.screens.SettingsRow
  * Settings pieces so it looks like the rest of Settings.
  */
 @Composable
-fun MeguAnimesScreen(contentPadding: PaddingValues) {
+fun MeguAnimesScreen(
+    contentPadding: PaddingValues,
+    /** Opens the whole My List, on one status or (null) on All. */
+    onOpenList: (String?) -> Unit = {},
+) {
     // Reading the versions makes this page redraw when the list or the progress changes.
     val listVersion = MyList.version
     val progressVersion = Progress.version
@@ -53,11 +57,17 @@ fun MeguAnimesScreen(contentPadding: PaddingValues) {
             header = "My List",
             footer = if (saved.isEmpty()) "Nothing saved yet." else "${saved.size} saved on this phone.",
         ) {
-            ListStatus.all.forEachIndexed { index, status ->
-                if (index > 0) RowDivider()
+            SettingsRow(
+                title = "All",
+                value = saved.size.toString(),
+                onClick = { onOpenList(null) },
+            )
+            ListStatus.all.forEach { status ->
+                RowDivider()
                 SettingsRow(
                     title = ListStatus.label(status),
                     value = saved.count { it.status == status }.toString(),
+                    onClick = { onOpenList(status) },
                 )
             }
         }

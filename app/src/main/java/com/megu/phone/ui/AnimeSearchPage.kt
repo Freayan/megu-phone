@@ -172,6 +172,27 @@ private fun Message(text: String) {
 /** One result: a small poster, the title, and the facts and score underneath. */
 @Composable
 private fun AnimeResultRow(anime: Anime, onClick: () -> Unit) {
+    AnimePosterRow(
+        cover = anime.cover ?: anime.banner,
+        title = anime.title,
+        facts = anime.meta(),
+        status = listOfNotNull(
+            anime.prettyStatus(),
+            anime.score?.takeIf { it > 0 }?.let { "\u2605 ${scoreText(it)}" },
+        ).joinToString(" \u2022 "),
+        onClick = onClick,
+    )
+}
+
+/** A small 2:3 poster beside a title and up to two lines under it; shared with the My List page. */
+@Composable
+internal fun AnimePosterRow(
+    cover: String?,
+    title: String,
+    facts: String,
+    status: String,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -189,7 +210,7 @@ private fun AnimeResultRow(anime: Anime, onClick: () -> Unit) {
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             AsyncImage(
-                model = anime.cover ?: anime.banner,
+                model = cover,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -197,13 +218,12 @@ private fun AnimeResultRow(anime: Anime, onClick: () -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = anime.title,
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val facts = anime.meta()
             if (facts.isNotEmpty()) {
                 Text(
                     text = facts,
@@ -213,10 +233,6 @@ private fun AnimeResultRow(anime: Anime, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val status = listOfNotNull(
-                anime.prettyStatus(),
-                anime.score?.takeIf { it > 0 }?.let { "\u2605 ${scoreText(it)}" },
-            ).joinToString(" \u2022 ")
             if (status.isNotEmpty()) {
                 Text(
                     text = status,

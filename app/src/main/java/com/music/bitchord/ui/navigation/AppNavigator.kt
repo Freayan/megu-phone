@@ -54,6 +54,9 @@ sealed interface AppRoute {
     /** MeguAnimes change: the MeguAnimes page (account, My List, watch progress), opened from Settings. */
     data object MeguAnimes : AppRoute
 
+    /** MeguAnimes change: the whole My List, on one status ([status]) or on All (null). */
+    data class MeguList(val status: String?) : AppRoute
+
     /** One category of Settings, opened from its row on the main Settings page. */
     data class SettingsSection(val category: SettingsCategory) : AppRoute
 

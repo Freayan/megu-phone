@@ -81,6 +81,7 @@ import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
 import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.megu.phone.ui.MeguAnimesScreen // MeguAnimes change
+import com.megu.phone.ui.MyListPage // MeguAnimes change
 import com.music.bitchord.data.listentogether.ServerConnectionState
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -3222,7 +3223,17 @@ private fun BitChordApp(
                                 )
                             } else if (pageRoute == AppRoute.MeguAnimes) {
                                 // MeguAnimes change: account, My List and watch progress.
-                                MeguAnimesScreen(contentPadding = listPadding)
+                                MeguAnimesScreen(
+                                    contentPadding = listPadding,
+                                    onOpenList = { navigator.push(AppRoute.MeguList(it)) },
+                                )
+                            } else if (pageRoute is AppRoute.MeguList) {
+                                // MeguAnimes change: the whole My List, filtered by status.
+                                MyListPage(
+                                    initialStatus = pageRoute.status,
+                                    contentPadding = listPadding,
+                                    onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+                                )
                             } else if (pageRoute is AppRoute.LibraryShowAll) {
                                 pageRoute.shelf.let { shelf ->
                                     LibraryGridPage(
@@ -4149,6 +4160,7 @@ private fun BitChordApp(
                             AppRoute.Moods -> stringResource(R.string.find_your_mood)
                             is AppRoute.Anime -> route.title // MeguAnimes change
                             AppRoute.MeguAnimes -> "MeguAnimes" // MeguAnimes change
+                            is AppRoute.MeguList -> "My List" // MeguAnimes change
                             AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                             AppRoute.Sources -> stringResource(R.string.sources)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)

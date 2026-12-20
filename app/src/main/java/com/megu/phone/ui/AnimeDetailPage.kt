@@ -3,6 +3,9 @@ package com.megu.phone.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +47,7 @@ import com.megu.phone.data.EpisodeMeta
 import com.megu.phone.data.LangInfo
 import com.megu.phone.data.ListStatus
 import com.megu.phone.data.MyList
+import com.megu.phone.data.Progress
 import com.megu.phone.data.Repo
 import com.megu.phone.data.episodeList
 import com.megu.phone.data.meta
@@ -208,8 +213,16 @@ private fun AnimeDetailContent(
                 )
             }
         } else {
+            item(key = "episodes-hint") {
+                Text(
+                    text = "Hold an episode to mark it watched, or not watched.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 2.dp),
+                )
+            }
             items(episodes, key = { "episode-$it" }) { number ->
-                EpisodeRow(number = number, meta = episodeMeta[number])
+                EpisodeRow(animeId = anime.id, number = number, meta = episodeMeta[number])
             }
         }
         if (anime.related.isNotEmpty()) {
@@ -315,24 +328,45 @@ private fun AnimeHead(anime: Anime) {
     }
 }
 
-/** Adds the show to My List, or shows where it stands there; a tap on it takes it off again. */
+/**
+ * Adds the show to My List, or shows where it stands there; a tap on it takes it off again.
+ * Once it is on the list, a row of the five statuses under it moves it between them.
+ */
 @Composable
 private fun ListButton(anime: Anime) {
     // Read so the button is drawn again whenever My List changes.
     val version = MyList.version
     val status = remember(version, anime.id) { MyList.statusOf(anime.id) }
     val saved = status != null
-    Text(
-        text = if (status == null) "Add to My List" else "In My List • ${ListStatus.label(status)}",
-        style = MaterialTheme.typography.titleSmall,
-        color = if (saved) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onPrimary,
-        modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
-            .clip(RoundedCornerShape(50))
-            .background(if (saved) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary)
-            .clickable { MyList.toggle(anime) }
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-    )
+    Column {
+        Text(
+            text = if (status == null) "Add to My List" else "In My List \u2022 ${ListStatus.label(status)}",
+            style = MaterialTheme.typography.titleSmall,
+            color = if (saved) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(if (saved) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary)
+                .clickable { MyList.toggle(anime) }
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+        )
+        if (status != null) {
+            Row(
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = PAGE_GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                ListStatus.all.forEach { option ->
+                    LanguageChoice(
+                        label = ListStatus.label(option),
+                        selected = option == status,
+                        onClick = { MyList.setStatus(anime.id, option) },
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** Genres and the description, which opens out when tapped. */
@@ -370,7 +404,7 @@ private fun AnimeAbout(anime: Anime) {
 }
 
 @Composable
-private fun LanguageChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun LanguageChoice(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         text = label,
         style = MaterialTheme.typography.titleSmall,
@@ -383,12 +417,24 @@ private fun LanguageChoice(label: String, selected: Boolean, onClick: () -> Unit
     )
 }
 
-/** One episode: its picture if ani.zip has one, else its number; the title and length. */
+/**
+ * One episode: its picture if ani.zip has one, else its number; the title and length. A watched
+ * episode is dimmed and says so; holding a row marks it watched, or not (the tap is for the player).
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EpisodeRow(number: Int, meta: EpisodeMeta?) {
+private fun EpisodeRow(animeId: Int, number: Int, meta: EpisodeMeta?) {
+    // Read so the row is drawn again whenever watched marks change.
+    val progressVersion = Progress.version
+    val watched = remember(progressVersion, animeId, number) { Progress.isWatched(animeId, number) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (watched) 0.55f else 1f)
+            .combinedClickable(
+                onClick = {},
+                onLongClick = { Progress.setWatched(animeId, number, !watched) },
+            )
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -426,9 +472,13 @@ private fun EpisodeRow(number: Int, meta: EpisodeMeta?) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            meta?.runtime?.takeIf { it > 0 }?.let { minutes ->
+            val line = listOfNotNull(
+                if (watched) "Watched" else null,
+                meta?.runtime?.takeIf { it > 0 }?.let { "$it min" },
+            ).joinToString(" \u2022 ")
+            if (line.isNotEmpty()) {
                 Text(
-                    text = "$minutes min",
+                    text = line,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
