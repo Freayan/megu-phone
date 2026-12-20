@@ -235,8 +235,6 @@ fun SettingsScreen(
     onOpenSection: (SettingsCategory) -> Unit = {},
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
-    /** MeguAnimes change: opens the MeguAnimes page (account, My List, watch progress). */
-    onOpenMegu: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -494,7 +492,9 @@ fun SettingsScreen(
                 // signs into are worth typing at this field even though none of
                 // them is named on the row itself.
                 row(accountTitle, "scrobbling", "last.fm", "listenbrainz") {
-                    val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn }
+                    // MeguAnimes change: this row shows the MeguAnimes account, not the Google one.
+                    val meguAccount = com.megu.phone.data.Account.current
+                    val avatarUrl = meguAccount?.avatar
                     SettingsRow(
                         icon = SfIcons.Person,
                         iconContent = avatarUrl?.let { url ->
@@ -508,8 +508,8 @@ fun SettingsScreen(
                             }
                         },
                         title = accountTitle,
-                        subtitle = account?.email?.takeIf { it.isNotBlank() }
-                            ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
+                        subtitle = meguAccount?.name?.takeIf { it.isNotBlank() }
+                            ?: stringResource(if (meguAccount != null) R.string.signed_in else R.string.not_signed_in),
                         onClick = onAccountScrobbling,
                     )
                 }
@@ -629,14 +629,6 @@ fun SettingsScreen(
             // The categories, each a page of its own — until there is a query,
             // when their rows answer here instead (below).
             if (!searching) {
-                // MeguAnimes change: the way into the anime side of the app.
-                SettingsGroup {
-                    SettingsRow(
-                        title = "MeguAnimes",
-                        subtitle = "My List, watch progress and your account",
-                        onClick = onOpenMegu,
-                    )
-                }
                 SettingsCategoryList(onOpen = onOpenSection)
                 if (watchAvailable) {
                     SettingsGroup {

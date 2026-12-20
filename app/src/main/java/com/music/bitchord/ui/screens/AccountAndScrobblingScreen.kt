@@ -30,6 +30,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.megu.phone.ui.MeguAccountGroup // MeguAnimes change
 import com.music.bitchord.R
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.scrobbling.ResonanceManager
@@ -49,6 +50,10 @@ fun AccountAndScrobblingScreen(
     onOpenResonanceLogin: () -> Unit,
     onOpenDiscord: () -> Unit,
     onOpenSpotify: () -> Unit,
+    /** MeguAnimes change: starts the MeguAnimes sign-in page. */
+    onMeguSignIn: () -> Unit = {},
+    /** MeguAnimes change: opens the MeguAnimes page (My List, progress, Sync now, Sign out). */
+    onOpenMegu: () -> Unit = {},
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -85,68 +90,34 @@ fun AccountAndScrobblingScreen(
     ) {
         SettingsPageTitle(stringResource(R.string.account_integrations))
 
-        // One card: who is signed in, which profile is listening, and the way
-        // out, with the explanation of profiles underneath.
-        SettingsGroup(
-            footer = if (signedIn) stringResource(R.string.account_profiles_help) else null,
-            topSpacing = 0.dp,
-        ) {
-            AccountCard(
-                signedIn = signedIn,
-                account = account,
-                onSignIn = onSignIn,
-                onClick = onSwitchChannel,
-                grouped = true,
-            )
-            if (signedIn) {
-                FullWidthDivider()
-                SettingsRow(
-                    icon = SfIcons.SwitchAccount,
-                    title = stringResource(R.string.listen_as),
-                    subtitle = channelName ?: stringResource(R.string.default_youtube_profile),
-                    onClick = onSwitchChannel,
-                )
-                // With the account because it is a claim about the account: only a
-                // signed-in Premium session is offered the higher Opus rung.
-                RowDivider()
-                SettingsRow(
-                    icon = SfIcons.AutoAwesome,
-                    title = stringResource(R.string.youtube_premium_audio),
-                    subtitle = stringResource(R.string.youtube_premium_audio_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = youtubePremiumAudio,
-                            onCheckedChange = AppSettings::setYoutubePremiumAudio,
-                        )
-                    },
-                    onClick = { AppSettings.setYoutubePremiumAudio(!youtubePremiumAudio) },
-                )
-                FullWidthDivider()
-                DestructiveRow(label = stringResource(R.string.sign_out), onClick = onSignOut)
-            }
-        }
+        // MeguAnimes change: the account card is the MeguAnimes account. BitChord's Google/YouTube
+        // account card (and its "Listen as", Premium audio and Sign out rows) is not shown any more.
+        MeguAccountGroup(onSignIn = onMeguSignIn, onOpen = onOpenMegu)
 
-        SettingsGroup(
-            header = stringResource(R.string.spotify),
-            footer = stringResource(R.string.spotify_connect_subtitle),
-        ) {
-            SettingsRow(
-                iconPainter = painterResource(Res.drawable.spotify_logo),
-                title = stringResource(R.string.spotify),
-                subtitle = stringResource(
-                    if (spotifyConnected.isNotBlank()) R.string.connected else R.string.tap_to_connect,
-                ),
-                onClick = onOpenSpotify,
-            )
-            if (spotifyConnected.isNotBlank()) {
-                FullWidthDivider()
-                DestructiveRow(
-                    label = stringResource(R.string.spotify_disconnect),
-                    onClick = {
-                        clearSpotifyWebSession()
-                        AppSettings.setSpotifySpdcToken("")
-                    },
+        // MeguAnimes change: hidden (music service), still compiled in.
+        if (SHOW_MUSIC_SERVICES) {
+            SettingsGroup(
+                header = stringResource(R.string.spotify),
+                footer = stringResource(R.string.spotify_connect_subtitle),
+            ) {
+                SettingsRow(
+                    iconPainter = painterResource(Res.drawable.spotify_logo),
+                    title = stringResource(R.string.spotify),
+                    subtitle = stringResource(
+                        if (spotifyConnected.isNotBlank()) R.string.connected else R.string.tap_to_connect,
+                    ),
+                    onClick = onOpenSpotify,
                 )
+                if (spotifyConnected.isNotBlank()) {
+                    FullWidthDivider()
+                    DestructiveRow(
+                        label = stringResource(R.string.spotify_disconnect),
+                        onClick = {
+                            clearSpotifyWebSession()
+                            AppSettings.setSpotifySpdcToken("")
+                        },
+                    )
+                }
             }
         }
 
@@ -167,243 +138,246 @@ fun AccountAndScrobblingScreen(
             )
         }
 
-        if (AppSettings.scrobblingAvailable) {
-            SettingsGroup(
-                header = stringResource(R.string.scrobbling),
-                footer = stringResource(R.string.scrobbling_footer),
-            ) {
-                SettingsRow(
-                    icon = SfIcons.Cloud,
-                    title = "ListenBrainz",
-                    subtitle = if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
-                        stringResource(R.string.connected)
-                    } else {
-                        stringResource(R.string.enter_token_to_enable)
-                    },
-                    trailing = {
-                        IosSwitch(
-                            checked = listenBrainzEnabled,
-                            onCheckedChange = { checked ->
-                                if (checked && listenBrainzToken.isBlank()) {
-                                    onOpenListenBrainzLogin()
-                                } else {
-                                    AppSettings.setListenBrainzEnabled(checked)
-                                }
-                            },
-                        )
-                    },
-                    onClick = onOpenListenBrainzLogin,
-                )
-                if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
-                    RowDivider()
+        // MeguAnimes change: hidden (music services), still compiled in.
+        if (SHOW_MUSIC_SERVICES) {
+            if (AppSettings.scrobblingAvailable) {
+                SettingsGroup(
+                    header = stringResource(R.string.scrobbling),
+                    footer = stringResource(R.string.scrobbling_footer),
+                ) {
                     SettingsRow(
-                        icon = SfIcons.GraphicEq,
-                        title = stringResource(R.string.scrobble_primary_artist_only),
-                        subtitle = stringResource(R.string.scrobble_primary_artist_only_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = listenBrainzPrimaryArtistOnly,
-                                onCheckedChange = AppSettings::setListenBrainzPrimaryArtistOnly,
-                            )
-                        },
-                        onClick = { AppSettings.setListenBrainzPrimaryArtistOnly(!listenBrainzPrimaryArtistOnly) },
-                    )
-                }
-                RowDivider()
-                SettingsRow(
-                    icon = SfIcons.History,
-                    title = "Last.fm",
-                    subtitle = if (lastfmSessionKey.isNotBlank()) {
-                        stringResource(R.string.signed_in_as, lastfmUsername)
-                    } else {
-                        stringResource(R.string.tap_to_sign_in)
-                    },
-                    trailing = {
-                        IosSwitch(
-                            checked = lastfmEnabled,
-                            onCheckedChange = { checked ->
-                                if (checked && lastfmSessionKey.isBlank()) {
-                                    onOpenLastfmLogin()
-                                } else {
-                                    AppSettings.setLastfmEnabled(checked)
-                                }
-                            },
-                        )
-                    },
-                    onClick = {
-                        if (lastfmSessionKey.isNotBlank()) {
-                            AppSettings.setLastfmSessionKey("")
-                            AppSettings.setLastfmUsername("")
-                            AppSettings.setLastfmEnabled(false)
-                            AppSettings.setLastfmScrobbleEnabled(false)
-                            AppSettings.setLastfmNowPlaying(false)
+                        icon = SfIcons.Cloud,
+                        title = "ListenBrainz",
+                        subtitle = if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
+                            stringResource(R.string.connected)
                         } else {
-                            onOpenLastfmLogin()
-                        }
-                    },
-                )
-                if (lastfmEnabled && lastfmSessionKey.isNotBlank()) {
-                    RowDivider()
-                    SettingsRow(
-                        icon = SfIcons.GraphicEq,
-                        title = stringResource(R.string.scrobble_tracks),
-                        subtitle = stringResource(R.string.scrobble_tracks_subtitle),
+                            stringResource(R.string.enter_token_to_enable)
+                        },
                         trailing = {
                             IosSwitch(
-                                checked = lastfmScrobbleEnabled,
-                                onCheckedChange = AppSettings::setLastfmScrobbleEnabled,
+                                checked = listenBrainzEnabled,
+                                onCheckedChange = { checked ->
+                                    if (checked && listenBrainzToken.isBlank()) {
+                                        onOpenListenBrainzLogin()
+                                    } else {
+                                        AppSettings.setListenBrainzEnabled(checked)
+                                    }
+                                },
                             )
                         },
-                        onClick = { AppSettings.setLastfmScrobbleEnabled(!lastfmScrobbleEnabled) },
+                        onClick = onOpenListenBrainzLogin,
                     )
-                    RowDivider()
-                    SettingsRow(
-                        icon = SfIcons.GraphicEq,
-                        title = stringResource(R.string.scrobble_primary_artist_only),
-                        subtitle = stringResource(R.string.scrobble_primary_artist_only_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = lastfmPrimaryArtistOnly,
-                                onCheckedChange = AppSettings::setLastfmPrimaryArtistOnly,
-                            )
-                        },
-                        onClick = { AppSettings.setLastfmPrimaryArtistOnly(!lastfmPrimaryArtistOnly) },
-                    )
-                    RowDivider()
-                    SettingsRow(
-                        icon = SfIcons.GraphicEq,
-                        title = stringResource(R.string.now_playing),
-                        subtitle = stringResource(R.string.lastfm_now_playing_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = lastfmNowPlayingEnabled,
-                                onCheckedChange = AppSettings::setLastfmNowPlaying,
-                            )
-                        },
-                        onClick = { AppSettings.setLastfmNowPlaying(!lastfmNowPlayingEnabled) },
-                    )
-                }
-                RowDivider()
-                SettingsRow(
-                    icon = SfIcons.Cloud,
-                    title = stringResource(R.string.resonance),
-                    subtitle = if (resonanceConfigured) {
-                        stringResource(R.string.signed_in_as, resonanceUsername)
-                    } else {
-                        stringResource(R.string.resonance_enter_details)
-                    },
-                    trailing = {
-                        IosSwitch(
-                            checked = resonanceEnabled,
-                            onCheckedChange = { checked ->
-                                if (checked && !resonanceConfigured) {
-                                    onOpenResonanceLogin()
-                                } else {
-                                    AppSettings.setResonanceEnabled(checked)
-                                }
+                    if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
+                        RowDivider()
+                        SettingsRow(
+                            icon = SfIcons.GraphicEq,
+                            title = stringResource(R.string.scrobble_primary_artist_only),
+                            subtitle = stringResource(R.string.scrobble_primary_artist_only_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = listenBrainzPrimaryArtistOnly,
+                                    onCheckedChange = AppSettings::setListenBrainzPrimaryArtistOnly,
+                                )
                             },
+                            onClick = { AppSettings.setListenBrainzPrimaryArtistOnly(!listenBrainzPrimaryArtistOnly) },
                         )
-                    },
-                    onClick = {
-                        if (resonanceConfigured) {
-                            AppSettings.clearResonance()
-                        } else {
-                            onOpenResonanceLogin()
-                        }
-                    },
-                )
-                if (resonanceEnabled && resonanceConfigured) {
+                    }
                     RowDivider()
                     SettingsRow(
-                        icon = SfIcons.GraphicEq,
-                        title = stringResource(R.string.scrobble_primary_artist_only),
-                        subtitle = stringResource(R.string.scrobble_primary_artist_only_subtitle),
+                        icon = SfIcons.History,
+                        title = "Last.fm",
+                        subtitle = if (lastfmSessionKey.isNotBlank()) {
+                            stringResource(R.string.signed_in_as, lastfmUsername)
+                        } else {
+                            stringResource(R.string.tap_to_sign_in)
+                        },
                         trailing = {
                             IosSwitch(
-                                checked = resonancePrimaryArtistOnly,
-                                onCheckedChange = AppSettings::setResonancePrimaryArtistOnly,
+                                checked = lastfmEnabled,
+                                onCheckedChange = { checked ->
+                                    if (checked && lastfmSessionKey.isBlank()) {
+                                        onOpenLastfmLogin()
+                                    } else {
+                                        AppSettings.setLastfmEnabled(checked)
+                                    }
+                                },
                             )
                         },
-                        onClick = { AppSettings.setResonancePrimaryArtistOnly(!resonancePrimaryArtistOnly) },
+                        onClick = {
+                            if (lastfmSessionKey.isNotBlank()) {
+                                AppSettings.setLastfmSessionKey("")
+                                AppSettings.setLastfmUsername("")
+                                AppSettings.setLastfmEnabled(false)
+                                AppSettings.setLastfmScrobbleEnabled(false)
+                                AppSettings.setLastfmNowPlaying(false)
+                            } else {
+                                onOpenLastfmLogin()
+                            }
+                        },
                     )
+                    if (lastfmEnabled && lastfmSessionKey.isNotBlank()) {
+                        RowDivider()
+                        SettingsRow(
+                            icon = SfIcons.GraphicEq,
+                            title = stringResource(R.string.scrobble_tracks),
+                            subtitle = stringResource(R.string.scrobble_tracks_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = lastfmScrobbleEnabled,
+                                    onCheckedChange = AppSettings::setLastfmScrobbleEnabled,
+                                )
+                            },
+                            onClick = { AppSettings.setLastfmScrobbleEnabled(!lastfmScrobbleEnabled) },
+                        )
+                        RowDivider()
+                        SettingsRow(
+                            icon = SfIcons.GraphicEq,
+                            title = stringResource(R.string.scrobble_primary_artist_only),
+                            subtitle = stringResource(R.string.scrobble_primary_artist_only_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = lastfmPrimaryArtistOnly,
+                                    onCheckedChange = AppSettings::setLastfmPrimaryArtistOnly,
+                                )
+                            },
+                            onClick = { AppSettings.setLastfmPrimaryArtistOnly(!lastfmPrimaryArtistOnly) },
+                        )
+                        RowDivider()
+                        SettingsRow(
+                            icon = SfIcons.GraphicEq,
+                            title = stringResource(R.string.now_playing),
+                            subtitle = stringResource(R.string.lastfm_now_playing_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = lastfmNowPlayingEnabled,
+                                    onCheckedChange = AppSettings::setLastfmNowPlaying,
+                                )
+                            },
+                            onClick = { AppSettings.setLastfmNowPlaying(!lastfmNowPlayingEnabled) },
+                        )
+                    }
                     RowDivider()
-                    SliderRow(
-                        icon = SfIcons.Tune,
-                        title = stringResource(R.string.resonance_threshold),
-                        subtitle = stringResource(R.string.resonance_threshold_subtitle),
-                        value = "$resonanceThresholdPercent%",
-                        sliderValue = resonanceThresholdPercent.toFloat(),
-                        onSliderValue = { AppSettings.setResonanceThresholdPercent(it.roundToInt()) },
-                        valueRange = 10f..100f,
-                        steps = 17,
+                    SettingsRow(
+                        icon = SfIcons.Cloud,
+                        title = stringResource(R.string.resonance),
+                        subtitle = if (resonanceConfigured) {
+                            stringResource(R.string.signed_in_as, resonanceUsername)
+                        } else {
+                            stringResource(R.string.resonance_enter_details)
+                        },
+                        trailing = {
+                            IosSwitch(
+                                checked = resonanceEnabled,
+                                onCheckedChange = { checked ->
+                                    if (checked && !resonanceConfigured) {
+                                        onOpenResonanceLogin()
+                                    } else {
+                                        AppSettings.setResonanceEnabled(checked)
+                                    }
+                                },
+                            )
+                        },
+                        onClick = {
+                            if (resonanceConfigured) {
+                                AppSettings.clearResonance()
+                            } else {
+                                onOpenResonanceLogin()
+                            }
+                        },
                     )
+                    if (resonanceEnabled && resonanceConfigured) {
+                        RowDivider()
+                        SettingsRow(
+                            icon = SfIcons.GraphicEq,
+                            title = stringResource(R.string.scrobble_primary_artist_only),
+                            subtitle = stringResource(R.string.scrobble_primary_artist_only_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = resonancePrimaryArtistOnly,
+                                    onCheckedChange = AppSettings::setResonancePrimaryArtistOnly,
+                                )
+                            },
+                            onClick = { AppSettings.setResonancePrimaryArtistOnly(!resonancePrimaryArtistOnly) },
+                        )
+                        RowDivider()
+                        SliderRow(
+                            icon = SfIcons.Tune,
+                            title = stringResource(R.string.resonance_threshold),
+                            subtitle = stringResource(R.string.resonance_threshold_subtitle),
+                            value = "$resonanceThresholdPercent%",
+                            sliderValue = resonanceThresholdPercent.toFloat(),
+                            onSliderValue = { AppSettings.setResonanceThresholdPercent(it.roundToInt()) },
+                            valueRange = 10f..100f,
+                            steps = 17,
+                        )
+                    }
                 }
-            }
 
-            if (lastfmEnabled && lastfmSessionKey.isNotBlank()) {
-                SettingsGroup(header = stringResource(R.string.scrobble_timing)) {
-                    SliderRow(
-                        icon = SfIcons.Tune,
-                        title = stringResource(R.string.min_song_duration),
-                        subtitle = stringResource(R.string.min_song_duration_subtitle),
-                        value = "${scrobbleMinDuration}s",
-                        sliderValue = scrobbleMinDuration.toFloat(),
-                        onSliderValue = { AppSettings.setScrobbleMinDuration(it.roundToInt()) },
-                        valueRange = 15f..120f,
-                        steps = 20,
+                if (lastfmEnabled && lastfmSessionKey.isNotBlank()) {
+                    SettingsGroup(header = stringResource(R.string.scrobble_timing)) {
+                        SliderRow(
+                            icon = SfIcons.Tune,
+                            title = stringResource(R.string.min_song_duration),
+                            subtitle = stringResource(R.string.min_song_duration_subtitle),
+                            value = "${scrobbleMinDuration}s",
+                            sliderValue = scrobbleMinDuration.toFloat(),
+                            onSliderValue = { AppSettings.setScrobbleMinDuration(it.roundToInt()) },
+                            valueRange = 15f..120f,
+                            steps = 20,
+                        )
+                        RowDivider()
+                        SliderRow(
+                            icon = SfIcons.Tune,
+                            title = stringResource(R.string.scrobble_delay),
+                            subtitle = stringResource(R.string.scrobble_delay_subtitle),
+                            value = "${(scrobbleDelayPercent * 100).roundToInt()}%",
+                            sliderValue = scrobbleDelayPercent,
+                            onSliderValue = { AppSettings.setScrobbleDelayPercent(it) },
+                            valueRange = 0.1f..1.0f,
+                            steps = 8,
+                        )
+                        RowDivider()
+                        SliderRow(
+                            icon = SfIcons.Tune,
+                            title = stringResource(R.string.max_delay),
+                            subtitle = stringResource(R.string.max_delay_subtitle),
+                            value = "${scrobbleDelaySeconds}s",
+                            sliderValue = scrobbleDelaySeconds.toFloat(),
+                            onSliderValue = { AppSettings.setScrobbleDelaySeconds(it.roundToInt()) },
+                            valueRange = 30f..300f,
+                            steps = 26,
+                        )
+                    }
+                }
+            } else {
+                // Left in place rather than dropped: a section that simply vanishes
+                // reads as a feature that never existed, and this one is coming back.
+                // The rows are dimmed and inert via `enabled = false`.
+                SettingsGroup(
+                    header = stringResource(R.string.scrobbling),
+                    footer = stringResource(R.string.scrobbling_paused_footer),
+                ) {
+                    SettingsRow(
+                        icon = SfIcons.Cloud,
+                        title = "ListenBrainz",
+                        subtitle = stringResource(R.string.back_in_future_version),
+                        enabled = false,
                     )
                     RowDivider()
-                    SliderRow(
-                        icon = SfIcons.Tune,
-                        title = stringResource(R.string.scrobble_delay),
-                        subtitle = stringResource(R.string.scrobble_delay_subtitle),
-                        value = "${(scrobbleDelayPercent * 100).roundToInt()}%",
-                        sliderValue = scrobbleDelayPercent,
-                        onSliderValue = { AppSettings.setScrobbleDelayPercent(it) },
-                        valueRange = 0.1f..1.0f,
-                        steps = 8,
+                    SettingsRow(
+                        icon = SfIcons.History,
+                        title = "Last.fm",
+                        subtitle = stringResource(R.string.back_in_future_version),
+                        enabled = false,
                     )
                     RowDivider()
-                    SliderRow(
-                        icon = SfIcons.Tune,
-                        title = stringResource(R.string.max_delay),
-                        subtitle = stringResource(R.string.max_delay_subtitle),
-                        value = "${scrobbleDelaySeconds}s",
-                        sliderValue = scrobbleDelaySeconds.toFloat(),
-                        onSliderValue = { AppSettings.setScrobbleDelaySeconds(it.roundToInt()) },
-                        valueRange = 30f..300f,
-                        steps = 26,
+                    SettingsRow(
+                        icon = SfIcons.Cloud,
+                        title = stringResource(R.string.resonance),
+                        subtitle = stringResource(R.string.back_in_future_version),
+                        enabled = false,
                     )
                 }
-            }
-        } else {
-            // Left in place rather than dropped: a section that simply vanishes
-            // reads as a feature that never existed, and this one is coming back.
-            // The rows are dimmed and inert via `enabled = false`.
-            SettingsGroup(
-                header = stringResource(R.string.scrobbling),
-                footer = stringResource(R.string.scrobbling_paused_footer),
-            ) {
-                SettingsRow(
-                    icon = SfIcons.Cloud,
-                    title = "ListenBrainz",
-                    subtitle = stringResource(R.string.back_in_future_version),
-                    enabled = false,
-                )
-                RowDivider()
-                SettingsRow(
-                    icon = SfIcons.History,
-                    title = "Last.fm",
-                    subtitle = stringResource(R.string.back_in_future_version),
-                    enabled = false,
-                )
-                RowDivider()
-                SettingsRow(
-                    icon = SfIcons.Cloud,
-                    title = stringResource(R.string.resonance),
-                    subtitle = stringResource(R.string.back_in_future_version),
-                    enabled = false,
-                )
             }
         }
 
@@ -416,3 +390,6 @@ fun AccountAndScrobblingScreen(
 private fun FullWidthDivider() {
     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
 }
+
+/** MeguAnimes change: Spotify and the scrobbling services (ListenBrainz, Last.fm, Resonance) are music-only; hidden here. */
+private const val SHOW_MUSIC_SERVICES = false

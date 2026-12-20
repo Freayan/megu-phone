@@ -81,6 +81,7 @@ import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
 import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.megu.phone.ui.MeguAnimesScreen // MeguAnimes change
+import com.megu.phone.ui.MeguSignInPage // MeguAnimes change
 import com.megu.phone.ui.MyListPage // MeguAnimes change
 import com.music.bitchord.data.listentogether.ServerConnectionState
 import com.music.bitchord.ui.haptics.Haptic
@@ -3226,6 +3227,13 @@ private fun BitChordApp(
                                 MeguAnimesScreen(
                                     contentPadding = listPadding,
                                     onOpenList = { navigator.push(AppRoute.MeguList(it)) },
+                                    onSignIn = { navigator.push(AppRoute.MeguSignIn) },
+                                )
+                            } else if (pageRoute == AppRoute.MeguSignIn) {
+                                // MeguAnimes change: sign in with the code typed on meguanime.com/tv.
+                                MeguSignInPage(
+                                    contentPadding = listPadding,
+                                    onDone = { navigator.pop() },
                                 )
                             } else if (pageRoute is AppRoute.MeguList) {
                                 // MeguAnimes change: the whole My List, filtered by status.
@@ -3328,6 +3336,8 @@ private fun BitChordApp(
                                     onOpenResonanceLogin = { showResonanceLogin = true },
                                     onOpenDiscord = { navigator.push(AppRoute.Discord) },
                                     onOpenSpotify = { navigator.push(AppRoute.Spotify) },
+                                    onMeguSignIn = { navigator.push(AppRoute.MeguSignIn) }, // MeguAnimes change
+                                    onOpenMegu = { navigator.push(AppRoute.MeguAnimes) }, // MeguAnimes change
                                     contentPadding = listPadding,
                                 )
                             } else if (pageRoute == AppRoute.Sources) {
@@ -3402,7 +3412,6 @@ private fun BitChordApp(
                                 SettingsScreen(
                                     section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                     onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
-                                    onOpenMegu = { navigator.push(AppRoute.MeguAnimes) }, // MeguAnimes change
                                     onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                     windowWidth = windowWidth,
                                     signedIn = signedIn,
@@ -4161,6 +4170,7 @@ private fun BitChordApp(
                             is AppRoute.Anime -> route.title // MeguAnimes change
                             AppRoute.MeguAnimes -> "MeguAnimes" // MeguAnimes change
                             is AppRoute.MeguList -> "My List" // MeguAnimes change
+                            AppRoute.MeguSignIn -> "Sign in" // MeguAnimes change
                             AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                             AppRoute.Sources -> stringResource(R.string.sources)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)

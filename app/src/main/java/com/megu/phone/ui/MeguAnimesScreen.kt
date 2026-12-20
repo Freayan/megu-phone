@@ -8,14 +8,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.megu.phone.data.Account
 import com.megu.phone.data.ListStatus
 import com.megu.phone.data.MyList
 import com.megu.phone.data.Progress
+import com.megu.phone.data.Sync
+import com.megu.phone.data.SyncPhase
+import com.music.bitchord.ui.screens.DestructiveRow
 import com.music.bitchord.ui.screens.RowDivider
 import com.music.bitchord.ui.screens.SettingsGroup
 import com.music.bitchord.ui.screens.SettingsRow
+import kotlinx.coroutines.launch
 
 /**
  * MeguAnimes: the anime side of Settings ([com.music.bitchord.ui.navigation.AppRoute.MeguAnimes]).
@@ -29,6 +34,8 @@ fun MeguAnimesScreen(
     contentPadding: PaddingValues,
     /** Opens the whole My List, on one status or (null) on All. */
     onOpenList: (String?) -> Unit = {},
+    /** Starts the sign-in page ([com.music.bitchord.ui.navigation.AppRoute.MeguSignIn]). */
+    onSignIn: () -> Unit = {},
 ) {
     // Reading the versions makes this page redraw when the list or the progress changes.
     val listVersion = MyList.version
@@ -36,6 +43,9 @@ fun MeguAnimesScreen(
     val saved = remember(listVersion) { MyList.all() }
     val watching = remember(progressVersion) { Progress.continueWatching() }
     val linked = Account.current
+    val signedIn = Account.isLinked
+    val sync = Sync.state
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -45,12 +55,37 @@ fun MeguAnimesScreen(
     ) {
         SettingsGroup(
             header = "Account",
-            footer = "Your list and progress are kept on this phone. Signing in links them to your MeguAnimes account.",
+            footer = if (signedIn) {
+                "Your list and progress are kept in step with your MeguAnimes account."
+            } else {
+                "Your list and progress are kept on this phone. Signing in links them to your MeguAnimes account."
+            },
         ) {
-            SettingsRow(
-                title = if (Account.isLinked) "Signed in" else "Not signed in",
-                subtitle = if (Account.isLinked) linked?.name else null,
-            )
+            if (signedIn) {
+                SettingsRow(
+                    title = linked?.name?.takeIf { it.isNotBlank() } ?: "Signed in",
+                    subtitle = "MeguAnimes account",
+                )
+                RowDivider()
+                SettingsRow(
+                    title = "Sync now",
+                    subtitle = when (sync.phase) {
+                        SyncPhase.Syncing -> "Syncing…"
+                        SyncPhase.Failed -> sync.message
+                        SyncPhase.Done -> "Up to date"
+                        SyncPhase.Idle -> "Bring your list and progress up to date"
+                    },
+                    onClick = { scope.launch { Sync.pull() } },
+                )
+                RowDivider()
+                DestructiveRow(label = "Sign out", onClick = { Account.signOut() })
+            } else {
+                SettingsRow(
+                    title = "Not signed in",
+                    subtitle = "Tap to sign in to MeguAnimes",
+                    onClick = onSignIn,
+                )
+            }
         }
 
         SettingsGroup(

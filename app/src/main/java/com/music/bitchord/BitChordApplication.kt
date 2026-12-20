@@ -72,6 +72,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // settings). Cheap: they only open their own `megu_*` SharedPreferences files, which are
         // the old MeguAnimes' saved data because the app id is the same. Nothing reads them yet.
         com.megu.phone.data.Progress.init(this)
+        // MeguAnimes change: if a MeguAnimes account is linked, bring its list and progress up to date in the background.
+        com.megu.phone.data.Sync.pullInBackground()
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()

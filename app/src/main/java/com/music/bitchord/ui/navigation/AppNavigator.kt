@@ -57,6 +57,9 @@ sealed interface AppRoute {
     /** MeguAnimes change: the whole My List, on one status ([status]) or on All (null). */
     data class MeguList(val status: String?) : AppRoute
 
+    /** MeguAnimes change: signing in to a MeguAnimes account (the code you type on meguanime.com/tv). */
+    data object MeguSignIn : AppRoute
+
     /** One category of Settings, opened from its row on the main Settings page. */
     data class SettingsSection(val category: SettingsCategory) : AppRoute
 
