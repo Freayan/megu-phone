@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MeguAnimes change: texts of the Discord settings screen for episodes. Not translated: BitChord's own are. -->
+<resources>
+    <string name="megu_dc_show_watching" translatable="false">Show what I am watching</string>
+    <string name="megu_dc_lead_title" translatable="false">Lead with the title</string>
+    <string name="megu_dc_lead_title_subtitle" translatable="false">Puts the anime title on the bold line instead of the episode</string>
+    <string name="megu_dc_presence_footer" translatable="false">The card updates when the episode, the position or play and pause change. It clears when the player closes.</string>
+    <string name="megu_dc_buttons_footer" translatable="false">{song_name} is replaced with the anime title and {artist_name} with the episode. The first button opens the anime on meguanime.com and the second opens meguanime.com.</string>
+    <string name="megu_dc_button_variables" translatable="false">{song_name} is replaced with the anime title and {artist_name} with the episode (for example Episode 5).</string>
+    <string name="megu_dc_watch_to_preview" translatable="false">Watch an episode to fill in the preview with a real title.</string>
+    <string name="megu_dc_sample_title" translatable="false">Anime title</string>
+</resources>

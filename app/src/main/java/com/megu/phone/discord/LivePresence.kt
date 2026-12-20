@@ -81,7 +81,7 @@ object LivePresence {
      */
     private const val APP_ID = "1581650700352622717"
     private const val APP_NAME = "MeguAnimes"
-    private const val SITE = "https://meguanime.com"
+    internal const val SITE = "https://meguanime.com" // internal: the Discord settings preview opens it
 
     private const val START_DELAY_MS = 2_500L
     private const val MIN_GAP_MS = 4_000L
@@ -99,8 +99,9 @@ object LivePresence {
     /** Discord drops text lines that are too long, so they are cut to this. */
     private const val LINE_MAX = 128
 
-    private const val DEFAULT_BUTTON_1 = "Watch now"
-    private const val DEFAULT_BUTTON_2 = "Visit MeguAnimes"
+    // internal: the Discord settings screen shows them as the buttons' defaults
+    internal const val DEFAULT_BUTTON_1 = "Watch now"
+    internal const val DEFAULT_BUTTON_2 = "Visit MeguAnimes"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
@@ -341,7 +342,7 @@ object LivePresence {
      * what Discord accepts. BitChord's variables still work: {song_name} is the anime's title,
      * {artist_name} the episode ("Episode 5"), {album_name} is empty.
      */
-    private fun buttonLabel(text: String, fallback: String, title: String, episode: String): String {
+    internal fun buttonLabel(text: String, fallback: String, title: String, episode: String): String {
         val label = text.ifEmpty { fallback }
             .replace("{song_name}", title)
             .replace("{artist_name}", episode)

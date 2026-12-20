@@ -67,6 +67,10 @@ import com.music.bitchord.ui.components.ChoiceAlert
 import com.music.bitchord.ui.components.DiscordTokenAlert
 import com.music.bitchord.ui.components.TextValueAlert
 import com.music.bitchord.ui.components.thumbnailBorder
+import com.megu.phone.data.Progress // MeguAnimes change
+import com.megu.phone.data.WatchEntry // MeguAnimes change
+import com.megu.phone.discord.LivePresence // MeguAnimes change
+import com.megu.phone.discord.PresenceLinks // MeguAnimes change
 import com.my.kizzy.rpc.KizzyRPC
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
@@ -156,9 +160,7 @@ private fun DiscordActivityKind.localizedVerb(): String =
  */
 @Composable
 fun DiscordScreen(
-    song: Song?,
-    positionMs: Long,
-    durationMs: Long,
+    // MeguAnimes change: the card is an episode's, so the preview no longer takes the playing song.
     onOpenLogin: () -> Unit,
     onOpenDialog: (DiscordDialog) -> Unit,
     contentPadding: PaddingValues,
@@ -170,17 +172,16 @@ fun DiscordScreen(
     val avatar by AppSettings.discordAvatar.collectAsStateWithLifecycle()
     val rpcEnabled by AppSettings.discordRpcEnabled.collectAsStateWithLifecycle()
     val useDetails by AppSettings.discordUseDetails.collectAsStateWithLifecycle()
-    val showAudioQuality by AppSettings.discordShowAudioQuality.collectAsStateWithLifecycle()
     val advancedMode by AppSettings.discordAdvancedMode.collectAsStateWithLifecycle()
     val status by AppSettings.discordStatus.collectAsStateWithLifecycle()
-    val activityType by AppSettings.discordActivityType.collectAsStateWithLifecycle()
     val activityName by AppSettings.discordActivityName.collectAsStateWithLifecycle()
     val button1Text by AppSettings.discordButton1Text.collectAsStateWithLifecycle()
     val button1Visible by AppSettings.discordButton1Visible.collectAsStateWithLifecycle()
     val button2Text by AppSettings.discordButton2Text.collectAsStateWithLifecycle()
     val button2Visible by AppSettings.discordButton2Visible.collectAsStateWithLifecycle()
     val infoDismissed by AppSettings.discordInfoDismissed.collectAsStateWithLifecycle()
-    val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
+    // MeguAnimes change: the preview uses the episode you watched last (Continue watching).
+    val lastWatched = remember { Progress.continueWatching().maxByOrNull { it.updatedAt } }
 
     val connected = token.isNotEmpty()
     val discordIcon = ImageVector.vectorResource(R.drawable.ic_discord)
@@ -245,11 +246,11 @@ fun DiscordScreen(
 
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
-            footer = stringResource(R.string.discord_presence_footer),
+            footer = stringResource(R.string.megu_dc_presence_footer), // MeguAnimes change
         ) {
             SettingsRow(
                 icon = discordIcon,
-                title = stringResource(R.string.show_what_playing),
+                title = stringResource(R.string.megu_dc_show_watching), // MeguAnimes change
                 subtitle = if (connected) null else stringResource(R.string.connect_account_first),
                 enabled = connected,
                 trailing = {
@@ -264,8 +265,8 @@ fun DiscordScreen(
             RowDivider()
             SettingsRow(
                 icon = SfIcons.Label,
-                title = stringResource(R.string.lead_with_song),
-                subtitle = stringResource(R.string.lead_with_song_subtitle),
+                title = stringResource(R.string.megu_dc_lead_title), // MeguAnimes change
+                subtitle = stringResource(R.string.megu_dc_lead_title_subtitle),
                 enabled = connected && rpcEnabled,
                 trailing = {
                     IosSwitch(
@@ -276,21 +277,8 @@ fun DiscordScreen(
                 },
                 onClick = { AppSettings.setDiscordUseDetails(!useDetails) },
             )
-            RowDivider()
-            SettingsRow(
-                icon = SfIcons.GraphicEq,
-                title = stringResource(R.string.discord_show_audio_quality),
-                subtitle = stringResource(R.string.discord_show_audio_quality_subtitle),
-                enabled = connected && rpcEnabled,
-                trailing = {
-                    IosSwitch(
-                        checked = showAudioQuality,
-                        onCheckedChange = AppSettings::setDiscordShowAudioQuality,
-                        enabled = connected && rpcEnabled,
-                    )
-                },
-                onClick = { AppSettings.setDiscordShowAudioQuality(!showAudioQuality) },
-            )
+            // MeguAnimes change: BitChord's "Show audio quality" row is gone: an episode's card has no
+            // audio quality line. The setting itself is untouched (BitChord's music card still reads it).
             RowDivider()
             SettingsRow(
                 icon = SfIcons.Tune,
@@ -317,13 +305,8 @@ fun DiscordScreen(
                         value = statusOf(status).localizedLabel(),
                         onClick = { onOpenDialog(DiscordDialog.STATUS) },
                     )
-                    RowDivider()
-                    SettingsRow(
-                        icon = SfIcons.Tune,
-                        title = stringResource(R.string.activity),
-                        value = kindOf(activityType).localizedLabel(),
-                        onClick = { onOpenDialog(DiscordDialog.ACTIVITY_TYPE) },
-                    )
+                    // MeguAnimes change: BitChord's "Activity" row is gone: an episode's card always says
+                    // "Watching". The setting itself is untouched (BitChord's music card still reads it).
                     RowDivider()
                     SettingsRow(
                         icon = SfIcons.Label,
@@ -335,12 +318,12 @@ fun DiscordScreen(
 
                 SettingsGroup(
                     header = stringResource(R.string.buttons),
-                    footer = stringResource(R.string.discord_buttons_footer),
+                    footer = stringResource(R.string.megu_dc_buttons_footer), // MeguAnimes change
                 ) {
                     SettingsRow(
                         icon = SfIcons.SmartButton,
                         title = stringResource(R.string.first_button),
-                        subtitle = button1Text.ifEmpty { DiscordRPC.DEFAULT_BUTTON_1 },
+                        subtitle = button1Text.ifEmpty { LivePresence.DEFAULT_BUTTON_1 }, // MeguAnimes change
                         trailing = {
                             IosSwitch(
                                 checked = button1Visible,
@@ -353,7 +336,7 @@ fun DiscordScreen(
                     SettingsRow(
                         icon = SfIcons.SmartButton,
                         title = stringResource(R.string.second_button),
-                        subtitle = button2Text.ifEmpty { DiscordRPC.DEFAULT_BUTTON_2 },
+                        subtitle = button2Text.ifEmpty { LivePresence.DEFAULT_BUTTON_2 }, // MeguAnimes change
                         trailing = {
                             IosSwitch(
                                 checked = button2Visible,
@@ -368,16 +351,13 @@ fun DiscordScreen(
 
         SettingsGroup(
             header = stringResource(R.string.preview),
-            footer = if (song == null) stringResource(R.string.play_to_preview) else null,
+            footer = if (lastWatched == null) stringResource(R.string.megu_dc_watch_to_preview) else null, // MeguAnimes change
         ) {
             RichPresencePreview(
-                song = song,
-                positionMs = positionMs,
-                durationMs = durationMs,
+                entry = lastWatched,
                 heading = activityName.ifEmpty { appName() },
-                verb = kindOf(activityType).localizedVerb(),
+                verb = stringResource(R.string.verb_watching),
                 useDetails = useDetails,
-                audioQuality = discordAudioQualityLine(nerdStats).takeIf { showAudioQuality },
                 button1Text = button1Text,
                 button1Visible = button1Visible,
                 button2Text = button2Text,
@@ -543,21 +523,20 @@ private fun NoticeCard(text: String, onDismiss: () -> Unit) {
  */
 @Composable
 private fun RichPresencePreview(
-    song: Song?,
-    positionMs: Long,
-    durationMs: Long,
+    // MeguAnimes change: an episode's card, drawn from the episode you watched last (or a sample).
+    entry: WatchEntry?,
     heading: String,
     verb: String,
     useDetails: Boolean,
-    audioQuality: String?,
     button1Text: String,
     button1Visible: Boolean,
     button2Text: String,
     button2Visible: Boolean,
 ) {
     val context = LocalContext.current
-    val title = song?.title ?: stringResource(R.string.widget_preview_title)
-    val artist = song?.artist ?: stringResource(R.string.widget_preview_artist)
+    val title = entry?.title ?: stringResource(R.string.megu_dc_sample_title)
+    val episode = "Episode " + (entry?.episode ?: 1)
+    val second = episode + " \u00B7 " + if (entry?.dub == true) "Dub" else "Sub"
 
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text(
@@ -570,9 +549,9 @@ private fun RichPresencePreview(
 
         Row(verticalAlignment = Alignment.Top) {
             val artShape = RoundedCornerShape(6.dp)
-            if (song?.thumbnailUrl != null) {
+            if (entry?.cover != null) {
                 AsyncImage(
-                    model = song.artworkAt(CARD_ART_PX),
+                    model = entry.cover,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(84.dp).clip(artShape).thumbnailBorder(artShape),
@@ -589,8 +568,8 @@ private fun RichPresencePreview(
             Column(Modifier.weight(1f)) {
                 // Discord bolds whichever line `status_display_type` names, and
                 // that is the one it also repeats next to the user's name in a
-                // member list — so which of these is emphasised is the whole
-                // point of the "Lead with the song" switch.
+                // member list: which of these is emphasised is the whole
+                // point of the "Lead with the title" switch.
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
@@ -600,42 +579,33 @@ private fun RichPresencePreview(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = artist,
+                    text = second,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                     fontWeight = if (useDetails) FontWeight.W400 else FontWeight.W700,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                audioQuality?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
                 Spacer(Modifier.height(8.dp))
-                ProgressLine(positionMs = positionMs, durationMs = durationMs)
+                ProgressLine(positionMs = entry?.positionMs ?: 0L, durationMs = entry?.durationMs ?: 0L)
             }
         }
 
         // The label Discord will actually show: the same fill-in, trim and
         // 32-character cut the presence itself uses.
         val resolved = { text: String, fallback: String ->
-            if (song != null) DiscordRPC.buttonLabel(text, fallback, song) else text.ifEmpty { fallback }
+            LivePresence.buttonLabel(text, fallback, title, episode)
         }
         if (button1Visible) {
             Spacer(Modifier.height(12.dp))
             PresenceButton(
-                label = resolved(button1Text, DiscordRPC.DEFAULT_BUTTON_1),
-                enabled = song != null,
+                label = resolved(button1Text, LivePresence.DEFAULT_BUTTON_1),
+                enabled = entry != null,
                 onClick = {
-                    song?.let {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, DiscordRPC.watchUrl(it).toUri()),
-                        )
+                    entry?.let {
+                        PresenceLinks.watchUrl(it.animeId, "")?.let { url ->
+                            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                        }
                     }
                 },
             )
@@ -643,12 +613,10 @@ private fun RichPresencePreview(
         if (button2Visible) {
             Spacer(Modifier.height(8.dp))
             PresenceButton(
-                label = resolved(button2Text, DiscordRPC.DEFAULT_BUTTON_2),
+                label = resolved(button2Text, LivePresence.DEFAULT_BUTTON_2),
                 enabled = true,
                 onClick = {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, DiscordRPC.PROJECT_URL.toUri()),
-                    )
+                    context.startActivity(Intent(Intent.ACTION_VIEW, LivePresence.SITE.toUri()))
                 },
             )
         }
@@ -850,8 +818,8 @@ fun DiscordDialogHost(
                 hazeState = hazeState,
                 title = if (first) stringResource(R.string.first_button)
                 else stringResource(R.string.second_button),
-                message = stringResource(R.string.discord_button_variables),
-                placeholder = if (first) DiscordRPC.DEFAULT_BUTTON_1 else DiscordRPC.DEFAULT_BUTTON_2,
+                message = stringResource(R.string.megu_dc_button_variables), // MeguAnimes change
+                placeholder = if (first) LivePresence.DEFAULT_BUTTON_1 else LivePresence.DEFAULT_BUTTON_2,
                 value = input,
                 onValueChange = { input = it },
                 onSave = {
