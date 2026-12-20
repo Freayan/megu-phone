@@ -690,7 +690,7 @@ private fun SettingsMenu(c: PlayerController, modifier: Modifier) {
                         MenuRow("Server", s?.label ?: "") { c.menu = MenuPage.Server }
                     }
                     // MeguAnimes change: the engine switch lives here, where a frozen video is.
-                    MenuRow("Player", if (c.tvMode) "TV style" else "Original") { c.switchEngine() }
+                    MenuRow("Player", if (c.tvMode) "Current" else "Old") { c.switchEngine() }
                 }
                 MenuPage.Quality -> {
                     if (c.videoOptions.size <= 1) {
