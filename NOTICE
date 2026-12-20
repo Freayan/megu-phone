@@ -1,0 +1,33 @@
+MeguAnimes: attribution and notices
+===================================
+
+MeguAnimes is free software, released under the GNU General Public License,
+version 3 (see LICENSE, which is BitChord's own, unchanged).
+
+It is a modified version of BitChord.
+
+  Project:   BitChord, https://github.com/kushagrasinghx/bitchord
+  Licence:   GNU General Public License v3.0, no additional terms
+  Version:   1.11.1 (versionCode 47)
+  Taken at:  commit 7fea3d11b6e76d142ff78ce36fd24034c820cac0
+             (17 December 2026, "Merge pull request #2485 from kushagrasinghx/v1.11.1")
+  Copied:    20 December 2026, in the commit "Add BitChord, unmodified"
+             on the branch bitchord-full of this repository
+
+Notice of modification (GPLv3 section 5a): this repository changes BitChord
+from 20 December 2026 on. Every change is recorded in the git history; the
+commits after "Add BitChord, unmodified" are the modifications.
+
+The copyright in each copied file stays with its authors. The file headers
+and notices inside the files have been kept as they were.
+
+Other licences that apply:
+  - licenses/Vazirmatn-OFL.txt: the Vazirmatn font, SIL Open Font License.
+  - Every Gradle dependency stays under its own licence.
+
+The original MeguAnimes code (kept in megu-legacy/, and the parts of it that
+are ported into the new app) is released under the GPLv3 as well.
+
+Not covered by the GPL: the Discord Social SDK (discord_partner_sdk.aar) is
+Discord's proprietary software. See docs/bitchord-full.md, section 2, before
+it is shipped with any public release.
