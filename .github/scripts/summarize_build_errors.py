@@ -45,9 +45,22 @@ for l in lines:
             break
         went_wrong.append(short(l))
 
+# Kotlin metadata-version complaints ("Module was compiled with an incompatible version of
+# Kotlin") are one line per jar and can fill the whole list; count them apart so the other
+# errors are not cut off. Duplicates are dropped, order is kept.
+META = "incompatible version of Kotlin"
+seen = set()
+uniq = [e for e in errs if not (e in seen or seen.add(e))]
+meta = [e for e in uniq if META in e]
+real = [e for e in uniq if META not in e]
+
 out = []
-if errs:
-    out.append(("Compiler errors (first 30 of %d)" % len(errs), errs[:30]))
+if real:
+    out.append(("Compiler errors (first 40 of %d, %d metadata-version lines left out)" % (len(real), len(meta)), real[:40]))
+elif errs:
+    out.append(("Compiler errors: none besides the %d metadata-version lines" % len(meta), []))
+if meta:
+    out.append(("Kotlin metadata-version lines (%d, first 4)" % len(meta), meta[:4]))
 if went_wrong:
     out.append(("What went wrong", went_wrong[:25]))
 if not out:
