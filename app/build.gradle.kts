@@ -91,7 +91,10 @@ android {
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
-        versionCode = rootProject.extra["bitchordVersionCode"] as Int
+        // MeguAnimes change: +1000 so this installs over the owner's existing MeguAnimes. Android
+        // refuses an install whose versionCode is lower than the installed one, and the old Megu
+        // app was already at 73-77 while BitChord is at 47. Still follows BitChord's number upwards.
+        versionCode = (rootProject.extra["bitchordVersionCode"] as Int) + 1000
         versionName = rootProject.extra["bitchordVersionName"] as String
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -154,6 +157,19 @@ android {
     }
 
     signingConfigs {
+        // MeguAnimes change: the same fixed debug key the old Megu app was signed with (copied
+        // unchanged from megu-legacy/project.zip, app/debug.p12). Without it every CI build gets a
+        // new random debug key, and Android refuses to install one over another or over the
+        // owner's existing MeguAnimes unless the app is uninstalled first, which deletes its
+        // downloads. A debug key is public by nature; it protects nothing.
+        getByName("debug") {
+            storeFile = file("megu-debug.p12")
+            storePassword = "android"
+            keyAlias = "meguphone"
+            keyPassword = "android"
+            storeType = "pkcs12"
+        }
+
         // Both halves have to be there, not just the properties file: it *names*
         // the keystore rather than containing it, and both are gitignored
         // separately, so a checkout can easily end up with the one and not the

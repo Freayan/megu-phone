@@ -6,14 +6,14 @@ Read `docs/bitchord-full.md` first (the plan and the owner's decisions). This fi
 
 | Step (plan, section 7) | State |
 | --- | --- |
-| 1. Baseline | Done on the build side: first run green. Waiting for the owner to install the APK and report that it looks and behaves like BitChord. |
-| 2. Make it ours | Done in code, pushed with the next build: see the log. Needs the owner's check. |
-| 3. Backend | Not started |
+| 1. Baseline | Done and confirmed: the owner installed it (builds 12 and 13) and says it opens and is "just a copy of BitChord", which is what step 1 should give. |
+| 2. Make it ours | Done. Built green: run #14, commit `a6a37a8`, pre-release tag `bitchord-full-14`. The follow-up "installs over the old MeguAnimes" fix (fixed signing key, higher versionCode) is in the next push; see the log. Not yet confirmed on a phone. |
+| 3. Backend | Started: design notes under "Step 3 design notes". No code yet. |
 | 4. Anime in BitChord's screens | Not started |
 | 5. The player | Not started |
 | 6. Everything else | Not started |
 
-**Next action for whoever picks this up:** check whether the owner has reported on "BitChord base build 12" (installed from Releases, app id `com.dev.bitchord`, label "BitChord Dev"). If it looks and behaves like BitChord, start step 2. Before step 2 changes `applicationId`, settle the signing-key question under "Things to check" (it decides whether `com.megu.phone` can install over the existing MeguAnimes). If a later run fails, read it as described below and fix the smallest thing that explains the first error.
+**Next action for whoever picks this up:** (1) find the newest `bitchord-full-<n>` tag (`git ls-remote --tags origin 'bitchord-full-*'`) and check that it points at the newest commit on the branch; if the newest push has no tag after about 12 minutes, the build failed: read the run page (see "How to read a build result") and fix the smallest thing that explains the first error. (2) Then continue step 3 following "Step 3 design notes". Do not push code while a build is running unless you mean to cancel it (the workflow cancels the older run).
 
 ## Repository facts
 
@@ -36,7 +36,15 @@ Afterwards tell the owner to revoke the token. One push may carry several commit
 
 ## How to read a build result without the owner
 
-The agent sandbox cannot compile (no Maven or Android SDK access) but can reach `api.github.com`. The repository is public, so reading needs no token.
+**Cheapest check that always worked (20 Dec 2026, session 3):** a green build creates its release tag, a failed one does not.
+
+```
+git ls-remote --tags origin 'bitchord-full-*'      # bitchord-full-<run number> -> commit built
+```
+
+Poll that every 30 seconds in a loop (about 10 minutes per build). In that session `api.github.com` was refused by the sandbox proxy ("GitHub access to this repository is not enabled for this session", and the `add_repo` tool answered "link your GitHub account"), so the API calls below did not work there; they worked in earlier sessions. The public run page `https://github.com/Freayan/megu-phone/actions` can be read with a web fetch tool (it was rate-limited at times; try once more after doing something else). For the error text of a failed build, the owner can also copy it from the run page.
+
+The agent sandbox cannot compile (no Maven or Android SDK access) but could reach `api.github.com` in earlier sessions. The repository is public, so reading needs no token (sending one as `Authorization: Bearer` avoided rate limits).
 
 ```
 # newest runs
@@ -61,18 +69,30 @@ The raw log download redirects to a host the sandbox may not reach; the annotati
 
 - **ONNX models:** the `.onnx` files sit in `app/src/main/assets/` but `app/build.gradle.kts` keeps them out of the APK (`ignoreAssetsPattern`), as the plan says; the app downloads them on first use, from BitChord's GitHub releases. The APK is 105 MB because of the native libraries and the three-ABI universal build. (An earlier version of this note said the models were packaged; that was wrong.)
 - **`MEGU_APP_KEY` may not exist.** A repository-secrets listing made with the owner's token on 20 Dec 2026 returned no secrets at all. Ask the owner whether it is set (Settings > Secrets and variables > Actions) before step 3; without it every request to meguanime.com is refused.
-- **Debug signing key.** A CI runner makes a new debug key on every run, so one build cannot be installed over another (Android refuses a changed signature). BitChord's `check.yml` handled this with an optional secret `DEBUG_KEYSTORE_BASE64`, written to `~/.android/debug.keystore`. Ask how the owner installs updates today; if they must uninstall each time, adding that step and secret is a small change. It also decides whether `com.megu.phone` (step 2) can install over the existing MeguAnimes.
+- **Debug signing key and version code: fixed, needs one phone test.** Two separate things stop `com.megu.phone` from installing over the owner's existing MeguAnimes ("Phone build N"): (1) a CI runner makes a new random debug key on every run, and Android refuses a changed signature; (2) the old Megu app's `versionCode` was 73-77 while BitChord's is 47, and Android refuses a lower versionCode. Both are fixed in `app/build.gradle.kts`: the debug key is the old Megu key (`app/megu-debug.p12`, alias `meguphone`, password `android`, copied unchanged from `megu-legacy/project.zip`), and `versionCode` is BitChord's number + 1000. So every CI build now installs over the previous one and over the old MeguAnimes with its data kept. If the owner still gets "App not installed", the old app was signed with another key: then the only way is to uninstall it first (which deletes its downloads). `Phone build 59` should be signed with this key: the old project's debug signing config points at `debug.p12` (`megu-legacy/app/build.gradle.kts`). That was read from the build files, not tested on the phone.
 - **Likely first failures** (plan section 8): Kotlin 2.4.21, compileSdk 37 (the platform package name may be `platforms;android-37.0`; the SDK step prints what the runner has in the run summary), the NDK and CMake 3.22.1.
 - **Still BitChord in the app, left on purpose for later steps:** about 800 strings that say "BitChord" in the text (Settings, onboarding, errors), the About screen credit links (the credit to BitChord should stay), the notification and small status-bar icons, the `ic_*` alternative launcher icons, Discord's "view project" link, the Automix model download from BitChord's GitHub releases, and the website/invite link `bitchord.kushagrasingh.in` (only used to build and read Listen Together invite links; nothing is sent there). The usage-ping `Presence` was already switched off upstream (`enabled = false` in `AndroidPresence.kt`), so nothing is sent to `api.bitchord.kushagrasingh.in`. BitChord's `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `MAINTAINERS.md`, `SECURITY.md` and `ADDITIONAL.md` are still in the root.
 
 ## Deliberate changes to BitChord files (everything else is still a byte-for-byte copy)
 
-- `app/src/main/java/com/music/bitchord/connect/LanConnect.kt`: checks that port 47231 is free before starting the Connect server (new `portIsFree`). Why: with BitChord running in the background, a second app on the same phone crashed at start-up with `java.net.BindException: Address already in use`. Ktor binds on its own thread, so BitChord's existing `runCatching` fallback to another port never sees the failure. Applies to MeguAnimes too, because it stays installed next to BitChord. - `app/build.gradle.kts`: `applicationId` is `com.megu.phone` (defaultConfig and the `dev` flavor), `app_name` resValue "MeguAnimes", `UPDATE_APK_PREFIX` "MeguAnimes-", the default Listen Together server is empty, and the `verifyDevInstall` task points at the new id. `namespace` and all source packages stay `com.music.bitchord`.
+- `app/src/main/java/com/music/bitchord/connect/LanConnect.kt`: checks that port 47231 is free before starting the Connect server (new `portIsFree`). Why: with BitChord running in the background, a second app on the same phone crashed at start-up with `java.net.BindException: Address already in use`. Ktor binds on its own thread, so BitChord's existing `runCatching` fallback to another port never sees the failure. Applies to MeguAnimes too, because it stays installed next to BitChord.
+- `app/build.gradle.kts`: `applicationId` is `com.megu.phone` (defaultConfig and the `dev` flavor), `app_name` resValue "MeguAnimes", `UPDATE_APK_PREFIX` "MeguAnimes-", the default Listen Together server is empty, and the `verifyDevInstall` task points at the new id. `namespace` and all source packages stay `com.music.bitchord`.
+- `app/build.gradle.kts` (second push): the debug signing config is the old Megu key `app/megu-debug.p12` (new file, copied unchanged from `megu-legacy/project.zip`), and `versionCode` is BitChord's number + 1000. Why: see "Debug signing key and version code" under "Things to check".
 - All `values*/strings.xml`: `app_name` is "MeguAnimes" in every language.
 - `app/.../data/AppUpdateChecker.kt`: `RELEASE_REPOS` is empty and `check()` returns at once, so the app never offers to update itself into BitChord. To turn it back on later, point it at this repository's releases.
 - Launcher icon: `mipmap-anydpi/ic_launcher.xml` and `ic_launcher_round.xml` now use `drawable-nodpi/megu_launcher_foreground.png` (the owner's picture) on `@color/megu_launcher_background`; the BitChord glyph layer and its monochrome (themed-icon) layer are gone from these two. The alternative icons in the manifest (`ic_liquid_glass`, neon, pixel and so on) are still BitChord's; hide them when Settings is reworked.
 - Removed: `Logo.png`, `Banner.png`, `upi_support.jpg`, `.github/FUNDING.yml`. `README.md` is a new short MeguAnimes README.
 - Search the code for "MeguAnimes change" to find the edits made inside Kotlin files.
+
+## Step 3 design notes (read before writing step 3)
+
+Written after reading BitChord's source pattern, which the plan said to follow (section 7, step 3). **It does not fit anime, so do not force it.**
+
+- `app/src/main/java/com/music/bitchord/data/sources/MusicSource.kt` is for songs: `search()` returns `Song`s, `stream()` returns an audio URL (`SourceStream`), and `SourceKind` is "fixed and small on purpose" and walked by `SourceResolver` for one track at a time. Anime (AniList catalogue, episodes, video links, subtitles, watch progress) has none of that shape. Do not implement `MusicSource` for it and do not add a `SourceKind`.
+- The old Megu backend (`megu-legacy` branch `bitchord-ui-port`, `update.zip` over `project.zip`, folder `app/src/main/java/com/megu/phone/data/`) is already a set of self-contained Kotlin `object`s with an `init(context)` each: `Repo` (AniList and site API), `Account` (link-a-device), `Sync` (Supabase), `Library` (`MyList`, `SearchHistory`), `Progress`, `Models`, `TvResolver`, `LoadErrors`, `MeguHeaders` (the `X-Megu-App` interceptor), `AppSettings`, `NetworkMonitor`. `Downloads.kt` (1,143 lines, Media3 downloads) is the one heavy file.
+- **Chosen approach:** add these as new files under `app/src/main/java/com/megu/phone/data/`, package `com.megu.phone.data`, copied unchanged except `import com.megu.phone.BuildConfig` becomes `import com.music.bitchord.BuildConfig` (the BuildConfig class follows `namespace`, which stays `com.music.bitchord`). A separate package keeps all of Megu's code apart from BitChord's, so BitChord's files stay byte-for-byte upstream. Touch BitChord's files only where unavoidable (the `MEGU_APP_KEY` field in `app/build.gradle.kts`, and one call from BitChord's Application class to start the Megu objects), and mark those "MeguAnimes change".
+- Order of pushes: (3a) `MEGU_APP_KEY` BuildConfig field plus the copied data files that compile on their own, with nothing calling them yet, so a failure points at the copy and nowhere else; (3b) start them from the Application class; (3c) a minimal sign-in and "loaded N items" screen reachable from BitChord's Settings, so the owner can see the library and progress load. `Downloads.kt` moves to step 4/5 with the Downloads screen and player (it needs `MeguDownloadService`, notification channels and manifest entries).
+- Libraries the old data layer imports, all needing a check against BitChord's `gradle/libs.versions.toml` and `app/build.gradle.kts`: OkHttp, `org.json` (Android), Compose runtime state, Media3 (downloads only). Check the OkHttp major version before copying (4.x and 5.x differ in small ways).
 
 ## Log
 
@@ -81,3 +101,6 @@ The raw log download redirects to a host the sandbox may not reach; the annotati
 - 2026-12-20, owner tested build 12 on a Xiaomi phone: it crashed on open while the real BitChord was playing in the background (port 47231 taken); it worked once BitChord was closed. Fix committed in `LanConnect.kt` (see above) and pushed.
 - 2026-12-20, port fix built green: run 50593109388 on commit `86fc945`, published as the newest "BitChord base build" pre-release (tag `bitchord-full-<run number>`, the highest number). Not yet confirmed on a phone: the owner tests by playing in BitChord, then opening this app.
 - 2026-12-20, owner's pictures: the owner tested build 13 and the crash is gone as far as the owner has said; "it is just a copy of BitChord" is expected until step 3-4. Step 2 written (see "Deliberate changes"); not compiled yet, because this sandbox cannot build. It is committed locally and goes out with the next push, which starts the build.
+- 2026-12-20, session 3 (new agent, from `megu-handoff.md`): step 2 patch applied on `243f868` and pushed as `a6a37a8`. Built green: run #14, pre-release tag `bitchord-full-14`. `main` unchanged (`a9018179b8`).
+- 2026-12-20, found while reviewing, fixed in the next push: the new app could not have installed over the old MeguAnimes (random CI signing key, and versionCode 47 against the old 73-77). See "Debug signing key and version code". The owner's open question 1 is therefore answered by the code; only a phone test is left.
+- 2026-12-20, step 3 reading done, no code yet: BitChord's `MusicSource` pattern does not fit anime; see "Step 3 design notes".
