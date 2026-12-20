@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.music.bitchord.ui.player.MeguTransportRow
 import com.music.bitchord.ui.player.ThinSlider
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -179,12 +181,21 @@ fun PlayerScreen(c: PlayerController) {
     BackHandler(enabled = landscape) { c.exitFullscreen() }
     BackHandler(enabled = c.menu != null) { c.menu = null }
 
+    // MeguAnimes change (step 5d): the gear menu is BitChord's PlayerDrawer, which frosts what is
+    // under it. The haze source is only attached while the menu is open, so playback does not pay
+    // for recording the screen the rest of the time.
+    val menuHaze = remember { HazeState() }
+
     Box(
         Modifier
             .fillMaxSize()
             .background(if (landscape) OnImage.videoBackdrop else MaterialTheme.colorScheme.background)
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .then(if (c.menu != null) Modifier.hazeSource(menuHaze) else Modifier)
+        ) {
             if (!landscape && !c.inPip) {
                 Spacer(
                     Modifier
@@ -207,32 +218,10 @@ fun PlayerScreen(c: PlayerController) {
             }
         }
 
+        // MeguAnimes change (step 5d): BitChord's bottom drawer in place of the floating menu. It
+        // brings its own scrim, tap outside to close and drag down to close.
         if (c.menu != null && !c.inPip) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { c.menu = null }
-            )
-            SettingsMenu(
-                c = c,
-                modifier = if (landscape) {
-                    Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(16.dp)
-                        .width(300.dp)
-                        .heightIn(max = 300.dp)
-                } else {
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(12.dp)
-                        .heightIn(max = 380.dp)
-                }
-            )
+            PlayerMenuDrawer(c = c, hazeState = menuHaze, landscape = landscape)
         }
     }
 }
@@ -715,206 +704,10 @@ private fun androidx.compose.foundation.layout.BoxScope.BottomBar(
 
 // ===================================================================== menu
 
-@Composable
-private fun SettingsMenu(c: PlayerController, modifier: Modifier) {
-    val page = c.menu ?: return
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.megu.elevated.copy(alpha = 0.97f),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(
-            Modifier
-                .padding(vertical = 8.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            if (page != MenuPage.Main) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { c.menu = MenuPage.Main }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.megu.textPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        when (page) {
-                            MenuPage.Quality -> "Quality"
-                            MenuPage.Speed -> "Speed"
-                            MenuPage.Subtitles -> "Subtitles"
-                            MenuPage.Audio -> "Audio"
-                            MenuPage.Server -> if (c.tvMode) "Source" else "Server"
-                            MenuPage.Main -> ""
-                        },
-                        color = MaterialTheme.megu.textPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            when (page) {
-                MenuPage.Main -> {
-                    MenuRow("Quality", c.qualityLabel()) { c.menu = MenuPage.Quality }
-                    MenuRow("Speed", speedLabel(c.speed)) { c.menu = MenuPage.Speed }
-                    MenuRow("Subtitles", c.subtitleLabel()) { c.menu = MenuPage.Subtitles }
-                    MenuRow("Audio", c.audioLabel()) { c.menu = MenuPage.Audio }
-                    if (c.tvMode) {
-                        MenuRow("Source", c.tvSourceLabel()) { c.menu = MenuPage.Server }
-                    } else if (c.servers.size > 1) {
-                        val s = c.servers.getOrNull(c.serverIndex)
-                        MenuRow("Server", s?.label ?: "") { c.menu = MenuPage.Server }
-                    }
-                    // MeguAnimes change: the engine switch lives here, where a frozen video is.
-                    MenuRow("Player", if (c.tvMode) "Current" else "Old") { c.switchEngine() }
-                }
-                MenuPage.Quality -> {
-                    if (c.videoOptions.size <= 1) {
-                        InfoText("This stream only offers automatic quality.")
-                    }
-                    c.videoOptions.forEach { o ->
-                        OptionRow(o.label, o.selected) {
-                            c.selectVideo(o)
-                            c.menu = null
-                        }
-                    }
-                }
-                MenuPage.Speed -> {
-                    listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { v ->
-                        OptionRow(speedLabel(v), c.speed == v) {
-                            c.changeSpeed(v)
-                            c.menu = null
-                        }
-                    }
-                }
-                MenuPage.Subtitles -> {
-                    val server = c.servers.getOrNull(c.serverIndex)
-                    if (c.textOptions.size <= 1) {
-                        InfoText(
-                            if (server != null && server.hardsub)
-                                "This server has subtitles built into the video."
-                            else
-                                "No subtitle tracks for this stream."
-                        )
-                    }
-                    c.textOptions.forEach { o ->
-                        OptionRow(o.label, o.selected) {
-                            c.selectText(o)
-                            c.menu = null
-                        }
-                    }
-                }
-                MenuPage.Audio -> {
-                    val canDub = c.dubAvailable()
-                    OptionRow("Japanese (Sub)", !c.dub) {
-                        c.switchLanguage(false)
-                        c.menu = null
-                    }
-                    if (canDub || c.dub) {
-                        OptionRow("English (Dub)", c.dub) {
-                            c.switchLanguage(true)
-                            c.menu = null
-                        }
-                    } else {
-                        InfoText("No English dub for this episode.")
-                    }
-                    if (c.audioOptions.size > 1) {
-                        InfoText("Audio tracks in this stream")
-                        c.audioOptions.forEach { o ->
-                            OptionRow(o.label, o.selected) {
-                                c.selectAudio(o)
-                                c.menu = null
-                            }
-                        }
-                    }
-                }
-                MenuPage.Server -> if (c.tvMode) {
-                    OptionRow("Auto", c.tvSourceKey == null) {
-                        c.tvPickSource(null)
-                        c.menu = null
-                    }
-                    OptionRow("Next source", false) {
-                        c.tvNextSource()
-                        c.menu = null
-                    }
-                    c.tvSources().forEach { (key, label) ->
-                        OptionRow(label, c.tvSourceKey == key) {
-                            c.tvPickSource(key)
-                            c.menu = null
-                        }
-                    }
-                } else {
-                    c.servers.forEachIndexed { i, s ->
-                        OptionRow(
-                            s.label + (if (s.hardsub) " (hardsub)" else ""),
-                            i == c.serverIndex
-                        ) {
-                            c.switchServer(i)
-                            c.menu = null
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+// MeguAnimes change (step 5d): the gear menu moved to PlayerMenuDrawer.kt (BitChord's drawer).
 
-private fun speedLabel(v: Float): String =
+internal fun speedLabel(v: Float): String =
     if (v == 1f) "Normal" else v.toString().removeSuffix(".0") + "x"
-
-@Composable
-private fun MenuRow(title: String, value: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(title, color = MaterialTheme.megu.textPrimary, modifier = Modifier.weight(1f))
-        Text(value, color = MaterialTheme.megu.textSecondary, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(24.dp)) {
-            if (selected) {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = "Selected",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            label,
-            color = if (selected) MaterialTheme.megu.accentText else MaterialTheme.megu.textPrimary
-        )
-    }
-}
-
-@Composable
-private fun InfoText(text: String) {
-    Text(
-        text,
-        color = MaterialTheme.megu.textSecondary,
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-    )
-}
 
 // ============================================================ episode panel
 
@@ -1002,10 +795,11 @@ private fun EpisodePanel(c: PlayerController, modifier: Modifier) {
                     Modifier.padding(horizontal = MeguDims.ScreenPadding),
                     color = palette.elevated
                 )
+                // MeguAnimes change (step 5d): BitChord's queue heading (titleMedium, 75 %).
                 Text(
                     "Episodes",
-                    color = palette.textPrimary,
-                    style = MaterialTheme.typography.titleLarge,
+                    color = palette.textPrimary.copy(alpha = 0.75f),
+                    style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(
                         horizontal = MeguDims.ScreenPadding,
                         vertical = 12.dp

@@ -3704,6 +3704,21 @@ private fun BitChordApp(
                                         // property declared in another module.
                                         val browseId = item.browseId
                                         when {
+                                            // MeguAnimes change (step 5d): a Continue watching card plays the
+                                            // episode you stopped at (language included); if the saved entry is
+                                            // gone, it opens the anime's page like any other card.
+                                            AnimeShelf.isAnime(item) && shelfTitle == AnimeShelf.CONTINUE_TITLE ->
+                                                AnimeShelf.idOf(item)?.let { id ->
+                                                    val entry = com.megu.phone.data.Progress.continueWatching()
+                                                        .firstOrNull { it.animeId == id }
+                                                    if (entry != null) {
+                                                        com.megu.phone.player.PlayerActivity.start(
+                                                            context, id, entry.episode, entry.dub,
+                                                        )
+                                                    } else {
+                                                        navigator.push(AppRoute.Anime(id, item.title))
+                                                    }
+                                                }
                                             // MeguAnimes change: an anime card opens the anime's page.
                                             AnimeShelf.isAnime(item) -> AnimeShelf.idOf(item)?.let { id ->
                                                 navigator.push(AppRoute.Anime(id, item.title))

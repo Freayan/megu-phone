@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,7 @@ import com.megu.phone.data.EpisodeMeta
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings as BitChordSettings
 import com.music.bitchord.data.settings.ThemeMode
+import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.theme.BitChordTheme
 
 /*
@@ -170,7 +172,12 @@ fun SegmentedSelector(
     }
 }
 
-/** One episode in the player's list. The one playing is filled with the accent colour. */
+/**
+ * One episode in the player's list (MeguAnimes change, step 5d), drawn like a row of BitChord's
+ * own queue (`InlineQueueRow`): no card, 8 dp corners, a small rounded picture with the same thin
+ * border, a medium title and a muted second line. The episode playing gets a 6 % highlight (the
+ * tint BitChord gives a lifted queue row) and the accent-coloured equaliser.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlayerEpisodeRow(
@@ -188,114 +195,92 @@ fun PlayerEpisodeRow(
     playing: Boolean = false,
 ) {
     val palette = MaterialTheme.megu
-    val shape = RoundedCornerShape(MeguDims.RadiusCard)
-    val titleColor = if (current) palette.onAccent else palette.textPrimary
-    val metaColor = if (current) palette.onAccent.copy(alpha = 0.78f) else palette.textSecondary
-    CompositionLocalProvider(LocalContentColor provides titleColor) {
-        Row(
+    val thumbShape = RoundedCornerShape(6.dp)
+    val secondLine = listOfNotNull(
+        currentLabel?.takeIf { current },
+        subtitle.takeIf { it.isNotBlank() },
+    ).joinToString(" \u2022 ")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (current) palette.textPrimary.copy(alpha = 0.06f) else Color.Transparent)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
             Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MeguDims.ScreenPadding, vertical = 3.dp)
-                .clip(shape)
-                .background(if (current) lerp(palette.card, palette.accent, 0.82f) else palette.card)
-                .then(if (current) Modifier.border(1.dp, palette.accentText, shape) else Modifier)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .width(78.dp)
+                .height(44.dp)
+                .clip(thumbShape)
+                .thumbnailBorder(thumbShape)
+                .background(palette.textPrimary.copy(alpha = 0.08f))
         ) {
-            Box(
-                Modifier
-                    .width(MeguDims.EpisodeThumbWidth)
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(MeguDims.RadiusThumb))
-                    .background(palette.elevated)
-            ) {
-                if (image != null) {
-                    AsyncImage(
-                        model = image,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-                    )
-                }
-                Text(
-                    "$number",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textPrimary,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(4.dp)
-                        .background(palette.background.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-                if (progress > 0f) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth(progress.coerceIn(0f, 1f))
-                            .height(3.dp)
-                            .background(palette.accent)
-                    )
-                }
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title ?: "Episode $number",
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    color = titleColor,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 18.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                )
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = metaColor,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (current && currentLabel != null) {
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painterResource(R.drawable.megu_ic_play),
-                            contentDescription = null,
-                            tint = titleColor,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            currentLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = titleColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-            if (playing) {
-                Icon(
-                    painterResource(R.drawable.megu_ic_equalizer),
-                    contentDescription = "Playing now",
-                    tint = if (current) palette.onAccent else palette.accent,
-                    modifier = Modifier.padding(horizontal = 4.dp).size(24.dp),
-                )
-            } else if (watched) {
-                Icon(
-                    painterResource(R.drawable.megu_ic_watched),
-                    contentDescription = "Watched",
-                    tint = titleColor,
-                    modifier = Modifier.padding(horizontal = 4.dp).size(24.dp),
+            if (image != null) {
+                AsyncImage(
+                    model = image,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
-            if (trailing != null) trailing.invoke() else Spacer(Modifier.width(6.dp))
+            Text(
+                "$number",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(3.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+            )
+            if (progress > 0f) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .height(3.dp)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
         }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title ?: "Episode $number",
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.textPrimary.copy(alpha = if (current) 1f else 0.92f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (secondLine.isNotBlank()) {
+                Text(
+                    secondLine,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (playing) {
+            Icon(
+                painterResource(R.drawable.megu_ic_equalizer),
+                contentDescription = "Playing now",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 4.dp).size(24.dp),
+            )
+        } else if (watched) {
+            Icon(
+                painterResource(R.drawable.megu_ic_watched),
+                contentDescription = "Watched",
+                tint = palette.textSecondary,
+                modifier = Modifier.padding(horizontal = 4.dp).size(24.dp),
+            )
+        }
+        if (trailing != null) trailing.invoke() else Spacer(Modifier.width(6.dp))
     }
 }
 
