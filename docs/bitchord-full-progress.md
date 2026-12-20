@@ -65,7 +65,12 @@ The raw log download redirects to a host the sandbox may not reach; the annotati
 - **Likely first failures** (plan section 8): Kotlin 2.4.21, compileSdk 37 (the platform package name may be `platforms;android-37.0`; the SDK step prints what the runner has in the run summary), the NDK and CMake 3.22.1.
 - Still in the tree from upstream for step 2 to remove: `Logo.png`, `Banner.png`, `upi_support.jpg`, `.github/FUNDING.yml`, the update checker, BitChord's server addresses (plan section 2).
 
+## Deliberate changes to BitChord files (everything else is still a byte-for-byte copy)
+
+- `app/src/main/java/com/music/bitchord/connect/LanConnect.kt`: checks that port 47231 is free before starting the Connect server (new `portIsFree`). Why: with BitChord running in the background, a second app on the same phone crashed at start-up with `java.net.BindException: Address already in use`. Ktor binds on its own thread, so BitChord's existing `runCatching` fallback to another port never sees the failure. Applies to MeguAnimes too, because it stays installed next to BitChord. Search the code for "MeguAnimes change" to find every such edit.
+
 ## Log
 
 - 2026-12-20, step 1 pushed. Three commits: (1) old Megu project moved to `megu-legacy/` and `apply-update.yml` removed; (2) BitChord copied unmodified (1401 files, checked identical to upstream `7fea3d11b6e7`); (3) `build.yml`, the error-summary script, `NOTICE`, this file, and BitChord's other workflows removed. Build result: see the next entry.
 - 2026-12-20, first build green: run 50590908648 on commit `e72121f`, about 10 minutes with a cold cache. Published as pre-release tag `bitchord-full-12`, "BitChord base build 12 (BitChord 1.11.1)", asset `MeguAnimes-bitchord-base-1.11.1-build12.apk` (105 MB). The latest release is still "Phone build 59" and `main` is unchanged. The toolchain (Kotlin 2.4.21, compileSdk 37, NDK, CMake) worked on `ubuntu-latest` with the SDK step as written, so none of the "likely first failures" happened. Not yet tested on a phone.
+- 2026-12-20, owner tested build 12 on a Xiaomi phone: it crashed on open while the real BitChord was playing in the background (port 47231 taken); it worked once BitChord was closed. Fix committed in `LanConnect.kt` (see above), waiting for a token to push; the push starts the next build. Not yet confirmed on a phone.

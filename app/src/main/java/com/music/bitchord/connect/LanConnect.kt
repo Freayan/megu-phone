@@ -381,6 +381,13 @@ object LanConnect {
         _enabled.value = true
         scope.launch {
             val started = listOf(ConnectProtocol.DEFAULT_PORT, 0).firstNotNullOfOrNull { candidate ->
+                // MeguAnimes change: another app (BitChord itself) may already hold the default port.
+                // Ktor binds on its own thread, so a refused bind there is not caught by the
+                // runCatching below and kills the app. Look first; port 0 always works.
+                if (candidate != 0 && !portIsFree(candidate)) {
+                    Log.w(TAG, "port $candidate is in use, trying another")
+                    return@firstNotNullOfOrNull null
+                }
                 runCatching {
                     embeddedServer(CIO, port = candidate, host = "0.0.0.0") {
                         install(WebSockets) {
@@ -409,6 +416,10 @@ object LanConnect {
             withContext(Dispatchers.Main) { registerNsd() }
         }
     }
+
+    /** MeguAnimes change: true when nothing else is listening on [port]. */
+    private fun portIsFree(port: Int): Boolean =
+        runCatching { java.net.ServerSocket(port).use { } }.isSuccess
 
     private fun stop() {
         _enabled.value = false
