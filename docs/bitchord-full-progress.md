@@ -6,14 +6,14 @@ Read `docs/bitchord-full.md` first (the plan and the owner's decisions). This fi
 
 | Step (plan, section 7) | State |
 | --- | --- |
-| 1. Baseline | Pushed. First build: see the log below. |
+| 1. Baseline | Done on the build side: first run green. Waiting for the owner to install the APK and report that it looks and behaves like BitChord. |
 | 2. Make it ours | Not started |
 | 3. Backend | Not started |
 | 4. Anime in BitChord's screens | Not started |
 | 5. The player | Not started |
 | 6. Everything else | Not started |
 
-**Next action for whoever picks this up:** read the result of the newest "Build MeguAnimes (BitChord base)" run (how: below). If it failed, fix the smallest thing that explains the first error and push. If it is green, ask the owner to install the APK from the newest "BitChord base build N" pre-release and report; step 2 starts once it looks and behaves like BitChord.
+**Next action for whoever picks this up:** check whether the owner has reported on "BitChord base build 12" (installed from Releases, app id `com.dev.bitchord`, label "BitChord Dev"). If it looks and behaves like BitChord, start step 2. Before step 2 changes `applicationId`, settle the signing-key question under "Things to check" (it decides whether `com.megu.phone` can install over the existing MeguAnimes). If a later run fails, read it as described below and fix the smallest thing that explains the first error.
 
 ## Repository facts
 
@@ -67,4 +67,5 @@ The raw log download redirects to a host the sandbox may not reach; the annotati
 
 ## Log
 
-- 2026-12-20, step 1 pushed. Three commits: (1) old Megu project moved to `megu-legacy/` and `apply-update.yml` removed; (2) BitChord copied unmodified (1401 files, checked identical to upstream `7fea3d11b6e7`); (3) `build.yml`, the error-summary script, `NOTICE`, this file, and BitChord's other workflows removed. Build result: pending, see next entry.
+- 2026-12-20, step 1 pushed. Three commits: (1) old Megu project moved to `megu-legacy/` and `apply-update.yml` removed; (2) BitChord copied unmodified (1401 files, checked identical to upstream `7fea3d11b6e7`); (3) `build.yml`, the error-summary script, `NOTICE`, this file, and BitChord's other workflows removed. Build result: see the next entry.
+- 2026-12-20, first build green: run 50590908648 on commit `e72121f`, about 10 minutes with a cold cache. Published as pre-release tag `bitchord-full-12`, "BitChord base build 12 (BitChord 1.11.1)", asset `MeguAnimes-bitchord-base-1.11.1-build12.apk` (105 MB). The latest release is still "Phone build 59" and `main` is unchanged. The toolchain (Kotlin 2.4.21, compileSdk 37, NDK, CMake) worked on `ubuntu-latest` with the SDK step as written, so none of the "likely first failures" happened. Not yet tested on a phone.
