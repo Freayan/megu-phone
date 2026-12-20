@@ -51,6 +51,9 @@ sealed interface AppRoute {
     /** MeguAnimes change: one anime's page ([id] is its AniList id), opened from an anime card. */
     data class Anime(val id: Int, val title: String) : AppRoute
 
+    /** MeguAnimes change: the MeguAnimes page (account, My List, watch progress), opened from Settings. */
+    data object MeguAnimes : AppRoute
+
     /** One category of Settings, opened from its row on the main Settings page. */
     data class SettingsSection(val category: SettingsCategory) : AppRoute
 

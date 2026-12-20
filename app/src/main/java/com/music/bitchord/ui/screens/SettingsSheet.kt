@@ -235,6 +235,8 @@ fun SettingsScreen(
     onOpenSection: (SettingsCategory) -> Unit = {},
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
+    /** MeguAnimes change: opens the MeguAnimes page (account, My List, watch progress). */
+    onOpenMegu: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -627,6 +629,14 @@ fun SettingsScreen(
             // The categories, each a page of its own — until there is a query,
             // when their rows answer here instead (below).
             if (!searching) {
+                // MeguAnimes change: the way into the anime side of the app.
+                SettingsGroup {
+                    SettingsRow(
+                        title = "MeguAnimes",
+                        subtitle = "My List, watch progress and your account",
+                        onClick = onOpenMegu,
+                    )
+                }
                 SettingsCategoryList(onOpen = onOpenSection)
                 if (watchAvailable) {
                     SettingsGroup {
