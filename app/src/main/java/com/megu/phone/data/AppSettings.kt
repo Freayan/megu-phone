@@ -153,7 +153,7 @@ object AppSettings {
         reduceAnimation = p.getBoolean("dev_reduce_animation", false)
         reduceDynamicBlur = p.getBoolean("dev_reduce_blur", false)
         bitchordHaptics = p.getBoolean("dev_haptics", true)
-        com.megu.phone.bitchord.HapticsSettings.enabled = bitchordHaptics
+        // MeguAnimes change: the old Megu line set com.megu.phone.bitchord.HapticsSettings.enabled here. That class does not exist in this repo, and BitChord's own AppSettings already owns com.music.bitchord.ui.haptics.HapticsSettings, so this object must not write to it.
     }
 
     fun changeBitchordUi(value: Boolean) {
@@ -173,7 +173,7 @@ object AppSettings {
 
     fun changeBitchordHaptics(value: Boolean) {
         bitchordHaptics = value
-        com.megu.phone.bitchord.HapticsSettings.enabled = value
+        // MeguAnimes change: see the note in init(); no write to HapticsSettings from here.
         prefs?.edit()?.putBoolean("dev_haptics", value)?.apply()
     }
 
