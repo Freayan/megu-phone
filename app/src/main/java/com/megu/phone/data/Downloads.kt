@@ -847,7 +847,8 @@ object Downloads {
             val helper = DownloadHelper.forMediaItem(ctx, item, DefaultRenderersFactory(ctx), factory)
             cont.invokeOnCancellation { helper.release() }
             helper.prepare(object : DownloadHelper.Callback {
-                override fun onPrepared(helper: DownloadHelper) {
+                // Media3 1.11.1: onPrepared has a second argument (whether track information is available).
+                override fun onPrepared(helper: DownloadHelper, tracksInfoAvailable: Boolean) {
                     try {
                         val cap = AppSettings.maxQuality.let { if (it > 0) it else DEFAULT_CAP }
                         val params = DownloadHelper.getDefaultTrackSelectorParameters(ctx).buildUpon()
