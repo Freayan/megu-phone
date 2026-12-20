@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
+import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.music.bitchord.data.listentogether.ServerConnectionState
 import com.music.bitchord.ui.haptics.Haptic
@@ -913,11 +914,14 @@ private fun BitChordApp(
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
-    // MeguAnimes change: the Trending anime shelf. Null until AniList answers (and for good if it
-    // never does), so Home is never held up by it; tried again when Home's own feed loads.
-    var trendingAnime by remember { mutableStateOf<HomeShelf?>(null) }
+    // MeguAnimes change: the anime shelves (Trending, Airing now, Popular, Top rated). Empty until
+    // AniList answers (and for good if it never does), so Home is never held up by them; tried
+    // again when Home's own feed loads.
+    var animeShelves by remember { mutableStateOf<List<HomeShelf>>(emptyList()) }
+    // MeguAnimes change: Continue watching and My List, from this phone's saved data.
+    val localAnime = AnimeShelf.rememberLocalShelves()
     LaunchedEffect(homeState is UiState.Success) {
-        if (trendingAnime == null) trendingAnime = AnimeShelf.loadTrending()
+        if (animeShelves.isEmpty()) animeShelves = AnimeShelf.loadAll()
     }
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
@@ -926,14 +930,14 @@ private fun BitChordApp(
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val homeLayout by AppSettings.homeLayout.collectAsStateWithLifecycle()
     // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, trendingAnime) {
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, animeShelves, localAnime) {
         val loaded = homeState as? UiState.Success
-        val anime = trendingAnime // MeguAnimes change
-        if (loaded != null && (hideHomeVideos || hideRecents || anime != null)) {
+        val anime = localAnime + animeShelves // MeguAnimes change
+        if (loaded != null && (hideHomeVideos || hideRecents || anime.isNotEmpty())) {
             var shelves = loaded.data
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
-            if (anime != null) shelves = listOf(anime) + shelves // MeguAnimes change: anime leads Home
+            if (anime.isNotEmpty()) shelves = anime + shelves // MeguAnimes change: anime leads Home
             UiState.Success(shelves)
         } else {
             homeState
@@ -3207,6 +3211,13 @@ private fun BitChordApp(
                                     onRetry = viewModel::loadHistory,
                                     contentPadding = listPadding,
                                 )
+                            } else if (pageRoute is AppRoute.Anime) {
+                                // MeguAnimes change: one anime's page.
+                                AnimeDetailPage(
+                                    animeId = pageRoute.id,
+                                    contentPadding = listPadding,
+                                    onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+                                )
                             } else if (pageRoute is AppRoute.LibraryShowAll) {
                                 pageRoute.shelf.let { shelf ->
                                     LibraryGridPage(
@@ -3667,8 +3678,10 @@ private fun BitChordApp(
                                         // property declared in another module.
                                         val browseId = item.browseId
                                         when {
-                                            // MeguAnimes change: the anime page comes with step 4.
-                                            AnimeShelf.isAnime(item) -> Unit
+                                            // MeguAnimes change: an anime card opens the anime's page.
+                                            AnimeShelf.isAnime(item) -> AnimeShelf.idOf(item)?.let { id ->
+                                                navigator.push(AppRoute.Anime(id, item.title))
+                                            }
                                             song != null -> playRadio(
                                                 song,
                                                 QueueSource(shelfTitle, PlaybackSourceType.HOME),
@@ -4104,6 +4117,7 @@ private fun BitChordApp(
                             is AppRoute.LibraryShowAll -> route.shelf.title
                             is AppRoute.ArtistShelf -> route.shelf.title
                             AppRoute.Moods -> stringResource(R.string.find_your_mood)
+                            is AppRoute.Anime -> route.title // MeguAnimes change
                             AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                             AppRoute.Sources -> stringResource(R.string.sources)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)

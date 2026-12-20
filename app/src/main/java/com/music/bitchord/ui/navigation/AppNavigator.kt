@@ -48,6 +48,9 @@ sealed interface AppRoute {
     /** Find Your Mood's Show all: every mood and activity, as a grid. */
     data object Moods : AppRoute
 
+    /** MeguAnimes change: one anime's page ([id] is its AniList id), opened from an anime card. */
+    data class Anime(val id: Int, val title: String) : AppRoute
+
     /** One category of Settings, opened from its row on the main Settings page. */
     data class SettingsSection(val category: SettingsCategory) : AppRoute
 

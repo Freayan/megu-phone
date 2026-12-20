@@ -1247,7 +1247,9 @@ internal fun ShelfCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(1f)
+                        // MeguAnimes change: an anime card is a portrait poster (AniList's art is 2:3);
+                        // every other card stays square. The prefix is AnimeShelf's `megu-anime:`.
+                        .aspectRatio(if (item.browseId?.startsWith("megu-anime:") == true) 2f / 3f else 1f)
                         .clip(RoundedCornerShape(12.dp))
                         .thumbnailBorder(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
