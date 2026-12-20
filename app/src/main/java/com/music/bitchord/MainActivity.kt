@@ -78,6 +78,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
+import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.megu.phone.ui.MeguAnimesScreen // MeguAnimes change
 import com.music.bitchord.data.listentogether.ServerConnectionState
@@ -3785,7 +3786,30 @@ private fun BitChordApp(
                                     pullState = explorePull,
                                     contentPadding = listPadding,
                                 )
-                                TAB_SEARCH -> SearchScreen(
+                                // MeguAnimes change: the Anime source is its own page, using the same field.
+                                TAB_SEARCH -> if (searchSource == SearchSource.ANIME) {
+                                    AnimeSearchPage(
+                                        query = query,
+                                        contentPadding = PaddingValues(
+                                            top = topBarHeight() + 4.dp,
+                                            bottom = listPadding.calculateBottomPadding(),
+                                        ),
+                                        sourceSwitcher = {
+                                            SegmentedControl(
+                                                options = listOf(
+                                                    stringResource(R.string.search_source_youtube),
+                                                    stringResource(R.string.library),
+                                                    stringResource(R.string.search_source_addons),
+                                                    "Anime",
+                                                ),
+                                                selectedIndex = searchSource.ordinal,
+                                                onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
+                                            )
+                                        },
+                                        onQueryChange = viewModel::onQueryChange,
+                                        onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+                                    )
+                                } else SearchScreen(
                                     query = query,
                                     onQueryChange = viewModel::onQueryChange,
                                     filter = filter,
@@ -3925,6 +3949,7 @@ private fun BitChordApp(
                                                 stringResource(R.string.search_source_youtube),
                                                 stringResource(R.string.library),
                                                 stringResource(R.string.search_source_addons),
+                                                "Anime", // MeguAnimes change
                                             ),
                                             selectedIndex = searchSource.ordinal,
                                             onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },

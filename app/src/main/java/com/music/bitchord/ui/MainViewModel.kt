@@ -119,7 +119,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /** What the Search tab searches: YouTube Music, or the Local Music folder on this device. */
-enum class SearchSource { YOUTUBE, LIBRARY, ADDONS }
+// MeguAnimes change: ANIME is the Search tab's anime source (drawn by com.megu.phone.ui.AnimeSearchPage).
+enum class SearchSource { YOUTUBE, LIBRARY, ADDONS, ANIME }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -2452,7 +2453,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun submitSearch() {
         val q = _query.value.trim()
-        if (q.isEmpty() || _searchSource.value == SearchSource.LIBRARY) return
+        // MeguAnimes change: the anime source is not a music search.
+        if (q.isEmpty() || _searchSource.value == SearchSource.LIBRARY || _searchSource.value == SearchSource.ANIME) return
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
@@ -2516,6 +2518,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             SearchSource.LIBRARY -> loadLibrarySongs()
             SearchSource.YOUTUBE -> submitSearch()
             SearchSource.ADDONS -> if (_query.value.isNotBlank()) submitSearch()
+            SearchSource.ANIME -> Unit // MeguAnimes change: the anime page searches by itself
         }
     }
 
