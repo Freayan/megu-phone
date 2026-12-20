@@ -176,6 +176,7 @@ private fun AnimeDetailContent(
     // A show with no English dub is always Sub, whatever was chosen for another one.
     val showDub = dub && lang?.hasDub == true
     val episodes = remember(anime, lang, showDub) { episodeList(anime, lang, showDub) }
+    val askNotifications = rememberNotificationAsker() // MeguAnimes change: asked once, before a download starts
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -224,7 +225,13 @@ private fun AnimeDetailContent(
                 )
             }
             items(episodes, key = { "episode-$it" }) { number ->
-                EpisodeRow(animeId = anime.id, number = number, meta = episodeMeta[number], dub = showDub)
+                EpisodeRow(
+                    anime = anime,
+                    number = number,
+                    meta = episodeMeta[number],
+                    dub = showDub,
+                    onBeforeDownload = askNotifications,
+                )
             }
         }
         if (anime.related.isNotEmpty()) {
@@ -425,7 +432,8 @@ internal fun LanguageChoice(label: String, selected: Boolean, onClick: () -> Uni
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EpisodeRow(animeId: Int, number: Int, meta: EpisodeMeta?, dub: Boolean) {
+private fun EpisodeRow(anime: Anime, number: Int, meta: EpisodeMeta?, dub: Boolean, onBeforeDownload: () -> Unit) {
+    val animeId = anime.id
     // MeguAnimes change: a tap plays the episode in the video player.
     val context = LocalContext.current
     // Read so the row is drawn again whenever watched marks change.
@@ -488,6 +496,14 @@ private fun EpisodeRow(animeId: Int, number: Int, meta: EpisodeMeta?, dub: Boole
                 )
             }
         }
+        // MeguAnimes change (Downloads): tap to save the episode for offline, tap again for its menu.
+        EpisodeDownloadButton(
+            anime = anime,
+            episode = number,
+            dub = dub,
+            info = meta,
+            onBeforeStart = onBeforeDownload,
+        )
     }
 }
 

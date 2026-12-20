@@ -35,6 +35,8 @@ fun MyListPage(
     initialStatus: String?,
     contentPadding: PaddingValues,
     onOpenAnime: (id: Int, title: String) -> Unit,
+    /** Shows a Downloads row at the top (the Library tab) when set. */
+    onOpenDownloads: (() -> Unit)? = null,
 ) {
     // Read so the page is drawn again whenever My List changes.
     val version = MyList.version
@@ -49,6 +51,9 @@ fun MyListPage(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
+        if (onOpenDownloads != null) {
+            item(key = "downloads") { DownloadsEntry(onClick = onOpenDownloads) }
+        }
         item(key = "filters") {
             Row(
                 modifier = Modifier

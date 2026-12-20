@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MeguAnimes change: texts for the episode downloads. Not translated: BitChord's own are. -->
+<resources>
+    <string name="megu_dl_channel_name" translatable="false">Episode downloads</string>
+    <string name="megu_dl_channel_desc" translatable="false">Progress and results of episode downloads</string>
+</resources>

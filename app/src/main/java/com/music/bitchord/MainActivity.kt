@@ -81,6 +81,7 @@ import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
 import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.megu.phone.ui.MeguAnimesScreen // MeguAnimes change
+import com.megu.phone.ui.MeguDownloadsPage // MeguAnimes change
 import com.megu.phone.ui.MeguSignInPage // MeguAnimes change
 import com.megu.phone.ui.MyListPage // MeguAnimes change
 import com.music.bitchord.data.listentogether.ServerConnectionState
@@ -3235,6 +3236,12 @@ private fun BitChordApp(
                                     contentPadding = listPadding,
                                     onDone = { navigator.pop() },
                                 )
+                            } else if (pageRoute == AppRoute.MeguDownloads) {
+                                // MeguAnimes change: the downloaded and downloading episodes.
+                                MeguDownloadsPage(
+                                    contentPadding = listPadding,
+                                    onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+                                )
                             } else if (pageRoute is AppRoute.MeguList) {
                                 // MeguAnimes change: the whole My List, filtered by status.
                                 MyListPage(
@@ -4060,6 +4067,7 @@ private fun BitChordApp(
                                         initialStatus = null,
                                         contentPadding = listPadding,
                                         onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+                                        onOpenDownloads = { navigator.push(AppRoute.MeguDownloads) }, // MeguAnimes change
                                     )
                                 } else LibraryScreen(
                                     signedIn = signedIn,
@@ -4194,6 +4202,7 @@ private fun BitChordApp(
                             AppRoute.MeguAnimes -> "MeguAnimes" // MeguAnimes change
                             is AppRoute.MeguList -> "My List" // MeguAnimes change
                             AppRoute.MeguSignIn -> "Sign in" // MeguAnimes change
+                            AppRoute.MeguDownloads -> "Downloads" // MeguAnimes change
                             AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                             AppRoute.Sources -> stringResource(R.string.sources)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)

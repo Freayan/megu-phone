@@ -52,9 +52,7 @@ object Progress {
         MyList.init(context)
         Account.init(context)
         Sync.init(context)
-        // MeguAnimes change: Downloads.kt is not part of this copy yet (it needs the download
-        // service and notification setup; it moves in with the Downloads screen, plan step 4-5).
-        // Downloads.init(context)
+        Downloads.init(context)
     }
 
     private fun store(): SharedPreferences = prefs ?: error("Progress.init() was not called")

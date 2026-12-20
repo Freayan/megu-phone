@@ -304,6 +304,12 @@
             android:supportsPictureInPicture="true"
             android:theme="@style/Theme.BitChord" />
 
+        <!-- MeguAnimes change: keeps episode downloads running in the background (Media3 download service). -->
+        <service
+            android:name="com.megu.phone.download.MeguDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!--
           The launcher entries live on aliases, not on MainActivity, so the user can
           swap the home-screen icon by enabling one alias and disabling the others

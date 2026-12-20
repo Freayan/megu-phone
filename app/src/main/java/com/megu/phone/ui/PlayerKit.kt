@@ -44,8 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.megu.phone.data.Anime
-import com.megu.phone.data.EpisodeMeta
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings as BitChordSettings
 import com.music.bitchord.data.settings.ThemeMode
@@ -283,18 +281,3 @@ fun PlayerEpisodeRow(
         if (trailing != null) trailing.invoke() else Spacer(Modifier.width(6.dp))
     }
 }
-
-/** A STAND-IN: the download button needs Megu's Downloads layer, which is not in this repo yet. */
-@Composable
-fun EpisodeDownloadButton(
-    anime: Anime,
-    episode: Int,
-    dub: Boolean,
-    info: EpisodeMeta?,
-    onBeforeStart: () -> Unit,
-) {
-}
-
-/** A STAND-IN for the notification-permission asker used before a download starts. */
-@Composable
-fun rememberNotificationAsker(): () -> Unit = {}

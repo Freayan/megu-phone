@@ -60,6 +60,9 @@ sealed interface AppRoute {
     /** MeguAnimes change: signing in to a MeguAnimes account (the code you type on meguanime.com/tv). */
     data object MeguSignIn : AppRoute
 
+    /** MeguAnimes change: the downloaded and downloading episodes, opened from the top of My List. */
+    data object MeguDownloads : AppRoute
+
     /** One category of Settings, opened from its row on the main Settings page. */
     data class SettingsSection(val category: SettingsCategory) : AppRoute
 
