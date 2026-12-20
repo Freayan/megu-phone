@@ -13,6 +13,16 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import com.music.bitchord.ui.player.MeguTransportRow
+import com.music.bitchord.ui.player.ThinSlider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -318,23 +328,38 @@ private fun PlayerOverlay(c: PlayerController, landscape: Boolean) {
                 }
         )
 
+        // BitChord look (step 5b): the same fade (in 200 ms, out 300 ms) and the same
+        // top-to-bottom gradient as BitChord's own full-screen video player, in place of
+        // one flat dark veil.
         AnimatedVisibility(
             visible = visible && c.error == null && !locked,
-            enter = fadeIn(),
-            exit = fadeOut()
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(300))
         ) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(OnImage.scrim)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.62f),
+                            0.30f to Color.Transparent,
+                            0.55f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.78f)
+                        )
+                    )
             ) {
                 Box(
                     Modifier
                         .fillMaxSize()
                         .then(if (landscape) Modifier.displayCutoutPadding() else Modifier)
+                        .padding(
+                            horizontal = if (landscape) 24.dp else 16.dp,
+                            vertical = if (landscape) 16.dp else 8.dp
+                        )
                 ) {
                     TopBar(
                         c = c,
+                        landscape = landscape,
                         onTouch = { tick++ },
                         onLock = {
                             locked = true
@@ -343,17 +368,15 @@ private fun PlayerOverlay(c: PlayerController, landscape: Boolean) {
                             lockTick++
                         }
                     )
-                    CenterControls(c, onTouch = { tick++ })
+                    CenterControls(c, landscape = landscape, onTouch = { tick++ })
                     BottomBar(
                         c = c,
-                        landscape = landscape,
                         dragging = dragging,
                         onDrag = { dragging = it; tick++ },
                         onDragEnd = {
                             dragging?.let { c.seekTo(it.toLong()) }
                             dragging = null
-                        },
-                        onTouch = { tick++ }
+                        }
                     )
                 }
             }
@@ -361,14 +384,23 @@ private fun PlayerOverlay(c: PlayerController, landscape: Boolean) {
 
         // Shown while you hold the screen for 2x speed.
         if (c.boosting) {
+            // BitChord's small glass label (as its video quality box): 38 % black, rounded 8,
+            // bold 11 sp type with a little letter spacing.
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = if (visible) 56.dp else 16.dp)
-                    .background(OnImage.scrimStrong, CircleShape)
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.38f))
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
             ) {
-                Text("2× speed", color = OnImage.content, fontWeight = FontWeight.Bold)
+                Text(
+                    "2× speed",
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp
+                )
             }
         }
 
@@ -381,55 +413,81 @@ private fun PlayerOverlay(c: PlayerController, landscape: Boolean) {
                 .align(Alignment.CenterStart)
                 .padding(start = 24.dp)
         ) {
-            IconButton(
-                onClick = {
-                    locked = false
-                    lockHint = false
-                    visible = true
-                    tick++
-                },
+            // Same glass as the corner buttons, larger because it is the only touch target.
+            Box(
                 modifier = Modifier
-                    .size(56.dp)
-                    .background(OnImage.scrimStrong, CircleShape)
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.38f))
+                    .clickable {
+                        locked = false
+                        lockHint = false
+                        visible = true
+                        tick++
+                    },
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painterResource(R.drawable.megu_ic_lock_open),
                     contentDescription = "Unlock controls",
-                    tint = OnImage.content
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp)
                 )
             }
         }
 
         // Spinner while the controls are hidden.
         if ((c.loading || c.buffering) && !(visible && c.error == null) && c.error == null) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center), color = OnImage.content)
+            // BitChord's video spinner: white, 3 dp stroke, 36 dp.
+            CircularProgressIndicator(
+                Modifier
+                    .align(Alignment.Center)
+                    .size(36.dp),
+                color = Color.White,
+                strokeWidth = 3.dp
+            )
         }
 
-        // "Skip intro" / "Skip ending"
+        // "Skip intro" / "Skip ending": a glass pill (38 % black, hairline rim) in BitChord's
+        // type, in place of the stock filled button. It rides above the scrubber while the
+        // controls are up.
         val skip = c.skipInfo()
         if (skip != null && c.error == null && !locked) {
-            Button(
-                onClick = { c.seekTo(skip.toMs) },
-                modifier = Modifier
+            val pill = RoundedCornerShape(50)
+            Box(
+                Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = if (visible) 60.dp else 16.dp)
+                    .padding(end = 24.dp, bottom = if (visible) 84.dp else 16.dp)
+                    .clip(pill)
+                    .background(Color.Black.copy(alpha = 0.38f))
+                    .border(1.dp, Color.White.copy(alpha = 0.28f), pill)
+                    .clickable { c.seekTo(skip.toMs) }
+                    .padding(horizontal = 18.dp, vertical = 9.dp)
             ) {
-                Text(skip.label)
+                Text(
+                    skip.label,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
             }
         }
 
-        // Double-tap flash
+        // Double-tap flash, in the same glass.
         if (flashSide != 0) {
             Box(
                 Modifier
                     .align(if (flashSide < 0) Alignment.CenterStart else Alignment.CenterEnd)
                     .padding(horizontal = 40.dp)
-                    .background(OnImage.scrim, CircleShape)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.38f))
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(
                     if (flashSide < 0) "−10 s" else "+10 s",
-                    color = OnImage.content,
+                    color = Color.White,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -477,9 +535,30 @@ private fun PlayerOverlay(c: PlayerController, landscape: Boolean) {
     }
 }
 
+/** BitChord's corner button (as in its full-screen video player): 30 dp, rounded 8, 38 % black. */
+@Composable
+private fun CornerButton(painter: Painter, contentDescription: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.38f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painter,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.TopBar(
     c: PlayerController,
+    landscape: Boolean,
     onTouch: () -> Unit,
     onLock: () -> Unit
 ) {
@@ -491,143 +570,144 @@ private fun androidx.compose.foundation.layout.BoxScope.TopBar(
     Row(
         Modifier
             .align(Alignment.TopStart)
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = { c.activity.onBackPressedDispatcher.onBackPressed() }) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = OnImage.content)
-        }
-        Column(Modifier.weight(1f)) {
+        CornerButton(
+            painter = rememberVectorPainter(Icons.AutoMirrored.Filled.ArrowBack),
+            contentDescription = "Back",
+            onClick = { c.activity.onBackPressedDispatcher.onBackPressed() }
+        )
+        // Title and subtitle in BitChord's video-player type: 18 / 14 sp, white and 70 % white.
+        // A little smaller in the short portrait box so two lines still fit.
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 6.dp)
+        ) {
             Text(
                 c.anime?.title ?: "",
-                color = OnImage.content,
-                style = MaterialTheme.typography.titleSmall,
+                color = Color.White,
+                fontSize = if (landscape) 18.sp else 15.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 line,
-                color = OnImage.contentMuted,
-                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = if (landscape) 14.sp else 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        IconButton(onClick = onLock) {
-            Icon(painterResource(R.drawable.megu_ic_lock), contentDescription = "Lock controls", tint = OnImage.content)
-        }
+        CornerButton(
+            painter = painterResource(R.drawable.megu_ic_lock),
+            contentDescription = "Lock controls",
+            onClick = onLock
+        )
         if (c.pipSupported) {
-            IconButton(onClick = { c.enterPip(force = true) }) {
-                Icon(painterResource(R.drawable.megu_ic_pip), contentDescription = "Picture in picture", tint = OnImage.content)
+            CornerButton(
+                painter = painterResource(R.drawable.megu_ic_pip),
+                contentDescription = "Picture in picture",
+                onClick = { c.enterPip(force = true) }
+            )
+        }
+        // Full screen sits up here with the other corner buttons, as in BitChord's player.
+        CornerButton(
+            painter = painterResource(
+                if (landscape) R.drawable.megu_ic_fullscreen_exit else R.drawable.megu_ic_fullscreen
+            ),
+            contentDescription = "Fullscreen",
+            onClick = {
+                if (landscape) c.exitFullscreen() else c.enterFullscreen()
+                onTouch()
             }
-        }
-        IconButton(onClick = {
-            c.menu = MenuPage.Main
-            onTouch()
-        }) {
-            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = OnImage.content)
-        }
+        )
+        CornerButton(
+            painter = rememberVectorPainter(Icons.Filled.Settings),
+            contentDescription = "Settings",
+            onClick = {
+                c.menu = MenuPage.Main
+                onTouch()
+            }
+        )
     }
 }
 
+/**
+ * BitChord's own transport (previous, the play/pause morph, next), in the middle of the
+ * picture and no wider than 420 dp, as BitChord's full-screen video player places it.
+ * The glyphs, springs, press discs and haptics are BitChord's `TransportRow`.
+ */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.CenterControls(c: PlayerController, onTouch: () -> Unit) {
-    val hasPrev = c.prevEpisode() != null
-    val hasNext = c.nextEpisode() != null
-    Row(
-        Modifier.align(Alignment.Center),
-        horizontalArrangement = Arrangement.spacedBy(28.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun androidx.compose.foundation.layout.BoxScope.CenterControls(
+    c: PlayerController,
+    landscape: Boolean,
+    onTouch: () -> Unit
+) {
+    Box(
+        Modifier
+            .align(Alignment.Center)
+            .widthIn(max = 420.dp)
     ) {
-        IconButton(
-            onClick = { c.playPrevious(); onTouch() },
-            enabled = hasPrev,
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                painterResource(R.drawable.megu_ic_skip_prev),
-                contentDescription = "Previous episode",
-                tint = if (hasPrev) OnImage.content else OnImage.contentDisabled,
-                modifier = Modifier.size(32.dp)
-            )
-        }
-        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-            if (c.loading || c.buffering) {
-                CircularProgressIndicator(color = OnImage.content)
-            } else {
-                IconButton(
-                    onClick = { c.togglePlay(); onTouch() },
-                    modifier = Modifier
-                        .size(64.dp)
-                        .background(OnImage.scrim, CircleShape)
-                ) {
-                    Icon(
-                        painterResource(if (c.playing) R.drawable.megu_ic_pause else R.drawable.megu_ic_play),
-                        contentDescription = if (c.playing) "Pause" else "Play",
-                        tint = OnImage.content,
-                        modifier = Modifier.size(40.dp)
-                    )
-                }
-            }
-        }
-        IconButton(
-            onClick = { c.playNext(); onTouch() },
-            enabled = hasNext,
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                painterResource(R.drawable.megu_ic_skip_next),
-                contentDescription = "Next episode",
-                tint = if (hasNext) OnImage.content else OnImage.contentDisabled,
-                modifier = Modifier.size(32.dp)
-            )
-        }
+        MeguTransportRow(
+            isPlaying = c.playing,
+            isLoading = c.loading || c.buffering,
+            previousEnabled = c.prevEpisode() != null,
+            nextEnabled = c.nextEpisode() != null,
+            onPrevious = { c.playPrevious(); onTouch() },
+            onPlayPause = { c.togglePlay(); onTouch() },
+            onNext = { c.playNext(); onTouch() },
+            // The portrait picture is only about 200 dp tall: BitChord's smaller transport.
+            compact = !landscape
+        )
     }
 }
 
+/**
+ * BitChord's scrubber: the hairline bar with no knob that thickens under the finger
+ * (`ThinSlider`), with the elapsed time under its left end and the time left under its
+ * right end, in BitChord's label type and 55 % white.
+ */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.BottomBar(
     c: PlayerController,
-    landscape: Boolean,
     dragging: Float?,
     onDrag: (Float) -> Unit,
-    onDragEnd: () -> Unit,
-    onTouch: () -> Unit
+    onDragEnd: () -> Unit
 ) {
     val duration = maxOf(c.durationMs, 1L).toFloat()
     val shown = (dragging ?: c.positionMs.toFloat()).coerceIn(0f, duration)
-    Row(
+    Column(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(formatTime(shown.toLong()), color = OnImage.content, style = MaterialTheme.typography.labelMedium)
-        Slider(
-            value = shown,
-            onValueChange = onDrag,
-            onValueChangeFinished = onDragEnd,
-            valueRange = 0f..duration,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = OnImage.track
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 8.dp)
+        // ThinSlider speaks in fractions (0 to 1); the player speaks in milliseconds.
+        ThinSlider(
+            value = shown / duration,
+            onValueChange = { onDrag(it * duration) },
+            onValueChangeFinished = onDragEnd
         )
-        Text(formatTime(c.durationMs), color = OnImage.content, style = MaterialTheme.typography.labelMedium)
-        IconButton(onClick = {
-            if (landscape) c.exitFullscreen() else c.enterFullscreen()
-            onTouch()
-        }) {
-            Icon(
-                painterResource(if (landscape) R.drawable.megu_ic_fullscreen_exit else R.drawable.megu_ic_fullscreen),
-                contentDescription = "Fullscreen",
-                tint = OnImage.content
+        // The slider's touch box reaches well past the drawn bar, so the times are
+        // pulled back up under it (BitChord lifts its own by 9 dp).
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .offset(y = (-9).dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                formatTime(shown.toLong()),
+                color = Color.White.copy(alpha = 0.55f),
+                style = MaterialTheme.typography.labelMedium
+            )
+            Text(
+                "-" + formatTime((duration - shown).toLong()),
+                color = Color.White.copy(alpha = 0.55f),
+                style = MaterialTheme.typography.labelMedium
             )
         }
     }
