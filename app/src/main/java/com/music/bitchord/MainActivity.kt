@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
+import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.music.bitchord.data.listentogether.ServerConnectionState
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -912,6 +913,12 @@ private fun BitChordApp(
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
+    // MeguAnimes change: the Trending anime shelf. Null until AniList answers (and for good if it
+    // never does), so Home is never held up by it; tried again when Home's own feed loads.
+    var trendingAnime by remember { mutableStateOf<HomeShelf?>(null) }
+    LaunchedEffect(homeState is UiState.Success) {
+        if (trendingAnime == null) trendingAnime = AnimeShelf.loadTrending()
+    }
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
@@ -919,12 +926,14 @@ private fun BitChordApp(
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val homeLayout by AppSettings.homeLayout.collectAsStateWithLifecycle()
     // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, trendingAnime) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents)) {
+        val anime = trendingAnime // MeguAnimes change
+        if (loaded != null && (hideHomeVideos || hideRecents || anime != null)) {
             var shelves = loaded.data
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
+            if (anime != null) shelves = listOf(anime) + shelves // MeguAnimes change: anime leads Home
             UiState.Success(shelves)
         } else {
             homeState
@@ -2222,8 +2231,11 @@ private fun BitChordApp(
      * opens a page offers the album / playlist one.
      */
     val onShelfLongPress: (ShelfItem) -> Unit = { item ->
-        val song = shelfSong(item)
-        if (song != null) openSongMenu(song) else onBrowseLongPress(item)
+        // MeguAnimes change: an anime card has no menu yet, and is not an album to open one for.
+        if (!AnimeShelf.isAnime(item)) {
+            val song = shelfSong(item)
+            if (song != null) openSongMenu(song) else onBrowseLongPress(item)
+        }
     }
 
     /**
@@ -3655,6 +3667,8 @@ private fun BitChordApp(
                                         // property declared in another module.
                                         val browseId = item.browseId
                                         when {
+                                            // MeguAnimes change: the anime page comes with step 4.
+                                            AnimeShelf.isAnime(item) -> Unit
                                             song != null -> playRadio(
                                                 song,
                                                 QueueSource(shelfTitle, PlaybackSourceType.HOME),
