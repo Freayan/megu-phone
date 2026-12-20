@@ -98,7 +98,7 @@ object AppSettings {
      * settings and its freeze recovery). Off by default. Read once when the player screen opens,
      * so a change applies to the next video that is opened.
      */
-    var experimentalPlayer by mutableStateOf(false)
+    var experimentalPlayer by mutableStateOf(true) // MeguAnimes change: the TV-style engine is the default
         private set
 
     // ---- Developer settings (opened by typing the secret code in Search) ----
@@ -148,7 +148,7 @@ object AppSettings {
         discordShowButton = p.getBoolean("discord_button", true)
         siteCompat = p.getBoolean("site_compat", true)
         siteCompatActive = siteCompat
-        experimentalPlayer = p.getBoolean("experimental_player", false)
+        experimentalPlayer = p.getBoolean("experimental_player", true) // MeguAnimes change: default on (was off)
         bitchordUi = p.getBoolean("dev_bitchord_ui", false)
         reduceAnimation = p.getBoolean("dev_reduce_animation", false)
         reduceDynamicBlur = p.getBoolean("dev_reduce_blur", false)

@@ -369,6 +369,8 @@ dependencies {
     implementation("androidx.media3:media3-session:1.11.1")
     implementation("androidx.media3:media3-common:1.11.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
+    // MeguAnimes change: the video screen uses media3-ui's AspectRatioFrameLayout and SubtitleView.
+    implementation("androidx.media3:media3-ui:1.11.1")
     // The lyrics share's video: a canvas clip, blurred, with the card laid over it.
     implementation("androidx.media3:media3-transformer:1.11.1")
     implementation("androidx.media3:media3-effect:1.11.1")

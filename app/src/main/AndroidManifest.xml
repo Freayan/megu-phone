@@ -294,6 +294,16 @@
             </intent-filter>
         </activity>
 
+        <!-- MeguAnimes change: the full-screen video player (Megu's PlayerActivity). -->
+        <activity
+            android:name="com.megu.phone.player.PlayerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.BitChord" />
+
         <!--
           The launcher entries live on aliases, not on MainActivity, so the user can
           swap the home-screen icon by enabling one alias and disabling the others

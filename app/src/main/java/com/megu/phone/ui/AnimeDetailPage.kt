@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
+import com.megu.phone.player.PlayerActivity // MeguAnimes change
 import com.megu.phone.data.Anime
 import com.megu.phone.data.EpisodeMeta
 import com.megu.phone.data.LangInfo
@@ -71,7 +73,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * The data comes from [Repo] and every part loads on its own: the page appears as soon as
  * AniList answers, the Sub / Dub counts follow when meguanime.com does, and the episode
  * titles and pictures when ani.zip does. A part that never answers is simply left out.
- * Tapping an episode does nothing yet: the video player is step 5.
+ * Tapping an episode opens the video player (step 5a; Downloads and Discord are stand-ins for now).
  */
 @Composable
 fun AnimeDetailPage(
@@ -222,7 +224,7 @@ private fun AnimeDetailContent(
                 )
             }
             items(episodes, key = { "episode-$it" }) { number ->
-                EpisodeRow(animeId = anime.id, number = number, meta = episodeMeta[number])
+                EpisodeRow(animeId = anime.id, number = number, meta = episodeMeta[number], dub = showDub)
             }
         }
         if (anime.related.isNotEmpty()) {
@@ -423,7 +425,9 @@ internal fun LanguageChoice(label: String, selected: Boolean, onClick: () -> Uni
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EpisodeRow(animeId: Int, number: Int, meta: EpisodeMeta?) {
+private fun EpisodeRow(animeId: Int, number: Int, meta: EpisodeMeta?, dub: Boolean) {
+    // MeguAnimes change: a tap plays the episode in the video player.
+    val context = LocalContext.current
     // Read so the row is drawn again whenever watched marks change.
     val progressVersion = Progress.version
     val watched = remember(progressVersion, animeId, number) { Progress.isWatched(animeId, number) }
@@ -432,7 +436,7 @@ private fun EpisodeRow(animeId: Int, number: Int, meta: EpisodeMeta?) {
             .fillMaxWidth()
             .alpha(if (watched) 0.55f else 1f)
             .combinedClickable(
-                onClick = {},
+                onClick = { PlayerActivity.start(context, animeId, number, dub) },
                 onLongClick = { Progress.setWatched(animeId, number, !watched) },
             )
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
