@@ -4038,7 +4038,15 @@ private fun BitChordApp(
                                     pullState = mixesPull,
                                     contentPadding = listPadding,
                                 )
-                                else -> LibraryScreen(
+                                // MeguAnimes change: the Library tab is My List. BitChord's music Library
+                                // stays compiled in behind [MEGU_LIBRARY_IS_MY_LIST].
+                                else -> if (MEGU_LIBRARY_IS_MY_LIST) {
+                                    MyListPage(
+                                        initialStatus = null,
+                                        contentPadding = listPadding,
+                                        onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+                                    )
+                                } else LibraryScreen(
                                     signedIn = signedIn,
                                     state = libraryState,
                                     listState = libraryListState,
@@ -4331,7 +4339,7 @@ private fun BitChordApp(
                                 // Left of the account photo, and only on Library itself:
                                 // a history is a record of what was played, which reads
                                 // as that tab's business rather than every tab's.
-                                if (route == null && detail == null && selectedTab == TAB_LIBRARY) {
+                                if (route == null && detail == null && selectedTab == TAB_LIBRARY && !MEGU_LIBRARY_IS_MY_LIST) { // MeguAnimes change: listening history is music-only
                                     IconButton(
                                         onClick = {
                                             navigator.push(AppRoute.History)
@@ -6826,6 +6834,9 @@ private const val TAB_EXPLORE = 1
 private const val TAB_RADIO = 2
 private const val TAB_LIBRARY = 3
 private const val TAB_SEARCH = 4
+
+// MeguAnimes change: true makes the Library tab show My List instead of BitChord's music library.
+private const val MEGU_LIBRARY_IS_MY_LIST = true
 
 /**
  * Smoothly scroll a LazyList back to the top with eased deceleration.
