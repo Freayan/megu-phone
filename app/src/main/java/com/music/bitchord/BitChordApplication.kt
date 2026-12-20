@@ -68,6 +68,10 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
     @kotlin.OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // MeguAnimes change: start Megu's own data objects (progress, My List, account, sync,
+        // settings). Cheap: they only open their own `megu_*` SharedPreferences files, which are
+        // the old MeguAnimes' saved data because the app id is the same. Nothing reads them yet.
+        com.megu.phone.data.Progress.init(this)
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
