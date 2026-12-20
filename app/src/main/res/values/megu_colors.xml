@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MeguAnimes: behind the launcher picture; the picture covers the visible area, so this rarely shows. -->
+    <color name="megu_launcher_background">#FFFFFF</color>
+</resources>

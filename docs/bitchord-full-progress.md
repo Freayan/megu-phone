@@ -7,7 +7,7 @@ Read `docs/bitchord-full.md` first (the plan and the owner's decisions). This fi
 | Step (plan, section 7) | State |
 | --- | --- |
 | 1. Baseline | Done on the build side: first run green. Waiting for the owner to install the APK and report that it looks and behaves like BitChord. |
-| 2. Make it ours | Not started |
+| 2. Make it ours | Done in code, pushed with the next build: see the log. Needs the owner's check. |
 | 3. Backend | Not started |
 | 4. Anime in BitChord's screens | Not started |
 | 5. The player | Not started |
@@ -59,15 +59,20 @@ The raw log download redirects to a host the sandbox may not reach; the annotati
 
 ## Things to check before they bite
 
-- **The ONNX models are packaged.** Plan section 4 says they are not; the tree has `app/src/main/assets/beat_this_final0_q8.onnx` (23 MB) and `vocals_umxhq_int8.onnx`, plus `app/libs/onnxruntime-android-1.28.0-automix.aar`. They make the APK bigger. Decide in step 6 whether to keep them.
+- **ONNX models:** the `.onnx` files sit in `app/src/main/assets/` but `app/build.gradle.kts` keeps them out of the APK (`ignoreAssetsPattern`), as the plan says; the app downloads them on first use, from BitChord's GitHub releases. The APK is 105 MB because of the native libraries and the three-ABI universal build. (An earlier version of this note said the models were packaged; that was wrong.)
 - **`MEGU_APP_KEY` may not exist.** A repository-secrets listing made with the owner's token on 20 Dec 2026 returned no secrets at all. Ask the owner whether it is set (Settings > Secrets and variables > Actions) before step 3; without it every request to meguanime.com is refused.
 - **Debug signing key.** A CI runner makes a new debug key on every run, so one build cannot be installed over another (Android refuses a changed signature). BitChord's `check.yml` handled this with an optional secret `DEBUG_KEYSTORE_BASE64`, written to `~/.android/debug.keystore`. Ask how the owner installs updates today; if they must uninstall each time, adding that step and secret is a small change. It also decides whether `com.megu.phone` (step 2) can install over the existing MeguAnimes.
 - **Likely first failures** (plan section 8): Kotlin 2.4.21, compileSdk 37 (the platform package name may be `platforms;android-37.0`; the SDK step prints what the runner has in the run summary), the NDK and CMake 3.22.1.
-- Still in the tree from upstream for step 2 to remove: `Logo.png`, `Banner.png`, `upi_support.jpg`, `.github/FUNDING.yml`, the update checker, BitChord's server addresses (plan section 2).
+- **Still BitChord in the app, left on purpose for later steps:** about 800 strings that say "BitChord" in the text (Settings, onboarding, errors), the About screen credit links (the credit to BitChord should stay), the notification and small status-bar icons, the `ic_*` alternative launcher icons, Discord's "view project" link, the Automix model download from BitChord's GitHub releases, and the website/invite link `bitchord.kushagrasingh.in` (only used to build and read Listen Together invite links; nothing is sent there). The usage-ping `Presence` was already switched off upstream (`enabled = false` in `AndroidPresence.kt`), so nothing is sent to `api.bitchord.kushagrasingh.in`. BitChord's `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `MAINTAINERS.md`, `SECURITY.md` and `ADDITIONAL.md` are still in the root.
 
 ## Deliberate changes to BitChord files (everything else is still a byte-for-byte copy)
 
-- `app/src/main/java/com/music/bitchord/connect/LanConnect.kt`: checks that port 47231 is free before starting the Connect server (new `portIsFree`). Why: with BitChord running in the background, a second app on the same phone crashed at start-up with `java.net.BindException: Address already in use`. Ktor binds on its own thread, so BitChord's existing `runCatching` fallback to another port never sees the failure. Applies to MeguAnimes too, because it stays installed next to BitChord. Search the code for "MeguAnimes change" to find every such edit.
+- `app/src/main/java/com/music/bitchord/connect/LanConnect.kt`: checks that port 47231 is free before starting the Connect server (new `portIsFree`). Why: with BitChord running in the background, a second app on the same phone crashed at start-up with `java.net.BindException: Address already in use`. Ktor binds on its own thread, so BitChord's existing `runCatching` fallback to another port never sees the failure. Applies to MeguAnimes too, because it stays installed next to BitChord. - `app/build.gradle.kts`: `applicationId` is `com.megu.phone` (defaultConfig and the `dev` flavor), `app_name` resValue "MeguAnimes", `UPDATE_APK_PREFIX` "MeguAnimes-", the default Listen Together server is empty, and the `verifyDevInstall` task points at the new id. `namespace` and all source packages stay `com.music.bitchord`.
+- All `values*/strings.xml`: `app_name` is "MeguAnimes" in every language.
+- `app/.../data/AppUpdateChecker.kt`: `RELEASE_REPOS` is empty and `check()` returns at once, so the app never offers to update itself into BitChord. To turn it back on later, point it at this repository's releases.
+- Launcher icon: `mipmap-anydpi/ic_launcher.xml` and `ic_launcher_round.xml` now use `drawable-nodpi/megu_launcher_foreground.png` (the owner's picture) on `@color/megu_launcher_background`; the BitChord glyph layer and its monochrome (themed-icon) layer are gone from these two. The alternative icons in the manifest (`ic_liquid_glass`, neon, pixel and so on) are still BitChord's; hide them when Settings is reworked.
+- Removed: `Logo.png`, `Banner.png`, `upi_support.jpg`, `.github/FUNDING.yml`. `README.md` is a new short MeguAnimes README.
+- Search the code for "MeguAnimes change" to find the edits made inside Kotlin files.
 
 ## Log
 
@@ -75,3 +80,4 @@ The raw log download redirects to a host the sandbox may not reach; the annotati
 - 2026-12-20, first build green: run 50590908648 on commit `e72121f`, about 10 minutes with a cold cache. Published as pre-release tag `bitchord-full-12`, "BitChord base build 12 (BitChord 1.11.1)", asset `MeguAnimes-bitchord-base-1.11.1-build12.apk` (105 MB). The latest release is still "Phone build 59" and `main` is unchanged. The toolchain (Kotlin 2.4.21, compileSdk 37, NDK, CMake) worked on `ubuntu-latest` with the SDK step as written, so none of the "likely first failures" happened. Not yet tested on a phone.
 - 2026-12-20, owner tested build 12 on a Xiaomi phone: it crashed on open while the real BitChord was playing in the background (port 47231 taken); it worked once BitChord was closed. Fix committed in `LanConnect.kt` (see above) and pushed.
 - 2026-12-20, port fix built green: run 50593109388 on commit `86fc945`, published as the newest "BitChord base build" pre-release (tag `bitchord-full-<run number>`, the highest number). Not yet confirmed on a phone: the owner tests by playing in BitChord, then opening this app.
+- 2026-12-20, owner's pictures: the owner tested build 13 and the crash is gone as far as the owner has said; "it is just a copy of BitChord" is expected until step 3-4. Step 2 written (see "Deliberate changes"); not compiled yet, because this sandbox cannot build. It is committed locally and goes out with the next push, which starts the build.

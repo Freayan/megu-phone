@@ -85,7 +85,9 @@ object AppUpdateChecker {
      * transferred repo's old address on to its new one, so after the move both
      * may answer with the same releases. Either way the newest version wins.
      */
-    private val RELEASE_REPOS = listOf("TeamBitChord/BitChord", "kushagrasinghx/BitChord")
+    // MeguAnimes change: switched off. These were BitChord's own repositories; asking them would
+    // offer to update this app into BitChord. See docs/bitchord-full-progress.md.
+    private val RELEASE_REPOS = emptyList<String>()
 
     private fun releasesUrl(repo: String) = "https://api.github.com/repos/$repo/releases"
     private fun latestReleaseUrl(repo: String) = "${releasesUrl(repo)}/latest"
@@ -122,6 +124,7 @@ object AppUpdateChecker {
 
     suspend fun check() = withContext(Dispatchers.IO) {
         runCatching {
+            if (RELEASE_REPOS.isEmpty()) return@runCatching
             val prefix = BuildConfig.UPDATE_APK_PREFIX
             val abis = Build.SUPPORTED_ABIS.toList()
             val isTv = prefix == TV_APK_PREFIX
