@@ -69,6 +69,18 @@ if (addonAuthServer.isEmpty()) {
     logger.warn("ADDON_AUTH_SERVER is not set (local.properties): addons that ask for BitChord auth won't work in this build.")
 }
 
+/*
+ * MeguAnimes change: sent to meguanime.com in the X-Megu-App header (MeguHeaders) so the site can
+ * tell this app from a scraper. Comes from the build machine (CI: the MEGU_APP_KEY secret, or
+ * MEGU_APP_KEY in local.properties) and is never stored in the repository. Empty is allowed: the
+ * header is then not sent and the site refuses the requests, but the build still works.
+ */
+val meguAppKey: String = (
+    localProps.getProperty("MEGU_APP_KEY")
+        ?: System.getenv("MEGU_APP_KEY")
+        ?: ""
+    ).replace(Regex("[^A-Za-z0-9._~+/=-]"), "")
+
 // See the root build.gradle.kts: one version for the phone and its watch app.
 val betaSuffix = rootProject.extra["bitchordBetaSuffix"] as String
 
@@ -116,6 +128,8 @@ android {
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"MeguAnimes-\"")
+        // MeguAnimes change: see meguAppKey above.
+        buildConfigField("String", "MEGU_APP_KEY", "\"$meguAppKey\"")
     }
 
     splits {

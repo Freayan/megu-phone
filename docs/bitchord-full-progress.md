@@ -7,8 +7,8 @@ Read `docs/bitchord-full.md` first (the plan and the owner's decisions). This fi
 | Step (plan, section 7) | State |
 | --- | --- |
 | 1. Baseline | Done and confirmed: the owner installed it (builds 12 and 13) and says it opens and is "just a copy of BitChord", which is what step 1 should give. |
-| 2. Make it ours | Done. Built green: run #14, commit `a6a37a8`, pre-release tag `bitchord-full-14`. The follow-up "installs over the old MeguAnimes" fix (fixed signing key, higher versionCode) is in the next push; see the log. Not yet confirmed on a phone. |
-| 3. Backend | Started: design notes under "Step 3 design notes". No code yet. |
+| 2. Make it ours | Done and built green: run #14 (`a6a37a8`, tag `bitchord-full-14`) and, with the "installs over the old MeguAnimes" fix (fixed signing key, higher versionCode), run #15 (`aa04439`, tag `bitchord-full-15`). **Newest installable build: `bitchord-full-15`**. Not yet confirmed on a phone. |
+| 3. Backend | In progress. 3a (pushed, being built): `MEGU_APP_KEY` BuildConfig field and the self-contained Megu data files copied to `app/src/main/java/com/megu/phone/data/`, called by nothing yet. 3b and 3c not started: see "Step 3 design notes". |
 | 4. Anime in BitChord's screens | Not started |
 | 5. The player | Not started |
 | 6. Everything else | Not started |
@@ -82,6 +82,8 @@ The raw log download redirects to a host the sandbox may not reach; the annotati
 - `app/.../data/AppUpdateChecker.kt`: `RELEASE_REPOS` is empty and `check()` returns at once, so the app never offers to update itself into BitChord. To turn it back on later, point it at this repository's releases.
 - Launcher icon: `mipmap-anydpi/ic_launcher.xml` and `ic_launcher_round.xml` now use `drawable-nodpi/megu_launcher_foreground.png` (the owner's picture) on `@color/megu_launcher_background`; the BitChord glyph layer and its monochrome (themed-icon) layer are gone from these two. The alternative icons in the manifest (`ic_liquid_glass`, neon, pixel and so on) are still BitChord's; hide them when Settings is reworked.
 - Removed: `Logo.png`, `Banner.png`, `upi_support.jpg`, `.github/FUNDING.yml`. `README.md` is a new short MeguAnimes README.
+- `app/build.gradle.kts` (third push, step 3a): `meguAppKey` (read from `local.properties` or the environment variable `MEGU_APP_KEY`, characters outside `A-Za-z0-9._~+/=-` removed, as the old Megu build did) and the `BuildConfig.MEGU_APP_KEY` field. Empty is allowed: the build works, but meguanime.com will refuse the requests.
+- **New folder `app/src/main/java/com/megu/phone/data/` (Megu's own code, package `com.megu.phone.data`, not BitChord's):** `Account`, `AppSettings`, `Library`, `LoadErrors`, `MeguHeaders`, `Models`, `NetworkMonitor`, `Progress`, `Repo`, `Sync`, `TvResolver`, copied from `bitchord-ui-port` (`update.zip` over `project.zip`, v0.11.41). Only two changes from that source: `import com.megu.phone.BuildConfig` is `import com.music.bitchord.BuildConfig` in `MeguHeaders.kt` and `Repo.kt`, and `Progress.init` no longer calls `Downloads.init` (Downloads is not copied yet). Nothing calls these objects yet. `Progress.init(context)` is the one entry point: it also initialises `AppSettings`, `MyList`, `Account` and `Sync`. `Library.kt` holds `MyList` and `SearchHistory`.
 - Search the code for "MeguAnimes change" to find the edits made inside Kotlin files.
 
 ## Step 3 design notes (read before writing step 3)
@@ -104,3 +106,4 @@ Written after reading BitChord's source pattern, which the plan said to follow (
 - 2026-12-20, session 3 (new agent, from `megu-handoff.md`): step 2 patch applied on `243f868` and pushed as `a6a37a8`. Built green: run #14, pre-release tag `bitchord-full-14`. `main` unchanged (`a9018179b8`).
 - 2026-12-20, found while reviewing, fixed in the next push: the new app could not have installed over the old MeguAnimes (random CI signing key, and versionCode 47 against the old 73-77). See "Debug signing key and version code". The owner's open question 1 is therefore answered by the code; only a phone test is left.
 - 2026-12-20, step 3 reading done, no code yet: BitChord's `MusicSource` pattern does not fit anime; see "Step 3 design notes".
+- 2026-12-20, run #15 green (commit `aa04439`, tag `bitchord-full-15`): the signing and versionCode fix built. Step 3a written and pushed next: not compiled yet at the time of writing; check for tag `bitchord-full-16`.
