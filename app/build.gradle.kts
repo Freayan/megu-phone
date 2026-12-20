@@ -231,7 +231,11 @@ android {
             )
             // Null without a keystore to sign with: the build then produces
             // app-release-unsigned.apk instead of failing outright.
-            signingConfig = signingConfigs.findByName("release")
+            // MeguAnimes change: CI has no release keystore, so fall back to the fixed Megu key
+            // (the same one the debug build and the old MeguAnimes use) instead of an unsigned
+            // APK that cannot be installed. The release build is what CI publishes now: R8 is
+            // what makes the Compose UI smooth, and a debug build runs it interpreted and slow.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         /*
          * The release build, installable next to the dev and prod apps: same R8,

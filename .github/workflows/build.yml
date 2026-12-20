@@ -1,7 +1,8 @@
 name: Build MeguAnimes (BitChord base)
 
 # Branch bitchord-full: the repository root IS the BitChord Gradle project.
-# Every push that changes code builds the phone app (:app, "dev" flavor, debug)
+# Every push that changes code builds the phone app (:app, "dev" flavor, RELEASE with R8,
+# signed with the fixed Megu key; a debug build is visibly choppy, see the progress log)
 # and publishes the APK under Releases as a PRE-RELEASE called
 # "BitChord base build N", so it never becomes the "latest" release that the
 # old "Phone build N" releases (from main) live under.
@@ -69,13 +70,15 @@ jobs:
           printf 'LASTFM_API_KEY=\nLASTFM_SECRET=\nLISTEN_TOGETHER_SERVER=\nADDON_AUTH_SERVER=\n' > local.properties
           chmod +x gradlew
 
-      - name: Build the phone app (dev flavor, debug)
+      - name: Build the phone app (dev flavor, release)
         env:
           # Not used yet. Step 3 of the plan (the Megu backend) reads it.
           MEGU_APP_KEY: ${{ secrets.MEGU_APP_KEY }}
         run: |
           set +e
-          ./gradlew :app:assembleDevDebug --console=plain --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          # bundleWear=false: do not also build the watch app (a second R8 run, and nothing here uses it).
+          # 6g: R8 needs more than the 4g in gradle.properties.
+          ./gradlew :app:assembleDevRelease -Pbitchord.bundleWear=false -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" --console=plain --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
           STATUS=${PIPESTATUS[0]}
           if [ "$STATUS" -ne 0 ]; then
             python3 .github/scripts/summarize_build_errors.py build.log
@@ -96,15 +99,20 @@ jobs:
         run: |
           set -e
           VERSION=$(sed -n 's/.*bitchordVersionName"\] = "\(.*\)"/\1/p' build.gradle.kts | head -n 1)
-          SRC=$(ls app/build/outputs/apk/dev/debug/*.apk | head -n 1)
-          APK="MeguAnimes-bitchord-base-${VERSION}-build${{ github.run_number }}.apk"
+          # ABI splits make several APKs; publish the universal one (works on any phone).
+          SRC=$(ls app/build/outputs/apk/dev/release/*universal*.apk 2>/dev/null | head -n 1)
+          [ -n "$SRC" ] || SRC=$(ls app/build/outputs/apk/dev/release/*.apk | head -n 1)
+          APK="MeguAnimes-bitchord-base-${VERSION}-build${{ github.run_number }}-release.apk"
           cp "$SRC" "$APK"
+          # Fail here, before publishing, if the APK is unsigned (it could not be installed).
+          APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
+          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
           TAG="bitchord-full-${{ github.run_number }}"
           if [ "${{ github.run_attempt }}" != "1" ]; then TAG="$TAG-retry${{ github.run_attempt }}"; fi
           # --target matters: without it the tag would point at main, not at this commit.
           gh release create "$TAG" "$APK" \
             --target "$GITHUB_SHA" \
             --title "BitChord base build ${{ github.run_number }} (BitChord ${VERSION})" \
-            --notes "Branch bitchord-full, commit ${GITHUB_SHA}. BitChord ${VERSION} with the changes listed in docs/bitchord-full-progress.md. Pre-release: not the app the owner uses day to day." \
+            --notes "Branch bitchord-full, commit ${GITHUB_SHA}. BitChord ${VERSION} (release build, R8) with the changes listed in docs/bitchord-full-progress.md. Pre-release: not the app the owner uses day to day." \
             --prerelease \
             --latest=false
