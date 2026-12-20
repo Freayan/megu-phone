@@ -63,6 +63,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - name: Write local.properties
         run: |
@@ -100,19 +102,27 @@ jobs:
           set -e
           VERSION=$(sed -n 's/.*bitchordVersionName"\] = "\(.*\)"/\1/p' build.gradle.kts | head -n 1)
           # ABI splits make several APKs; publish the universal one (works on any phone).
+          fail() { echo "::error::$*" | tr '\n' ' '; exit 1; }
           SRC=$(ls app/build/outputs/apk/dev/release/*universal*.apk 2>/dev/null | head -n 1)
-          [ -n "$SRC" ] || SRC=$(ls app/build/outputs/apk/dev/release/*.apk | head -n 1)
+          [ -n "$SRC" ] || SRC=$(ls app/build/outputs/apk/dev/release/*.apk 2>/dev/null | head -n 1)
+          [ -n "$SRC" ] || fail "No release APK found. Folder holds: $(ls -R app/build/outputs/apk 2>&1 | head -30)"
+          case "$SRC" in *unsigned*) fail "The release APK is unsigned ($SRC): the signing fallback did not apply." ;; esac
           APK="MeguAnimes-bitchord-base-${VERSION}-build${{ github.run_number }}-release.apk"
           cp "$SRC" "$APK"
-          # Fail here, before publishing, if the APK is unsigned (it could not be installed).
+          # Best effort: show who signed it. This never stops the publish by itself.
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
-          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          if "$APKSIGNER" verify --print-certs "$APK" > signer.txt 2>&1; then
+            echo "::notice::Signed APK $SRC ($(du -h "$APK" | cut -f1)). $(grep -m2 -i certificate signer.txt | tr '\n' ' ')"
+          else
+            echo "::warning::apksigner could not verify $SRC: $(head -c 400 signer.txt | tr '\n' ' ')"
+          fi
           TAG="bitchord-full-${{ github.run_number }}"
           if [ "${{ github.run_attempt }}" != "1" ]; then TAG="$TAG-retry${{ github.run_attempt }}"; fi
           # --target matters: without it the tag would point at main, not at this commit.
-          gh release create "$TAG" "$APK" \
+          OUT=$(gh release create "$TAG" "$APK" \
             --target "$GITHUB_SHA" \
             --title "BitChord base build ${{ github.run_number }} (BitChord ${VERSION})" \
             --notes "Branch bitchord-full, commit ${GITHUB_SHA}. BitChord ${VERSION} (release build, R8) with the changes listed in docs/bitchord-full-progress.md. Pre-release: not the app the owner uses day to day." \
             --prerelease \
-            --latest=false
+            --latest=false 2>&1) || fail "gh release create failed: $OUT"
+          echo "$OUT"
