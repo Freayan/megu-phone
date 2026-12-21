@@ -172,6 +172,8 @@ fun HomeScreen(
     artworkMotion: Boolean = true,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
+    /** MeguAnimes change: when set, drawn in place of the BitChord wordmark at the top of Home. */
+    titleContent: (@Composable () -> Unit)? = null,
     /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
      * Relax…). The row is only drawn when [onChipSelect] is set. While one is
@@ -228,7 +230,16 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear) }
+                item {
+                    if (titleContent != null) {
+                        // MeguAnimes change: the same spacing HomeTitle gives the wordmark.
+                        Box(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 8.dp, bottom = 22.dp)) {
+                            titleContent()
+                        }
+                    } else {
+                        HomeTitle(title, replayYear)
+                    }
+                }
             }
             if (!signedIn && onSignIn != null) {
                 item {

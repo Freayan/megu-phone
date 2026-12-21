@@ -3739,6 +3739,7 @@ private fun BitChordApp(
                                     title = if (MeguMusic.HIDE) "Watch now" else stringResource(R.string.listen_now), // MeguAnimes change
                                     signedIn = signedIn,
                                     onSignIn = null, // MeguAnimes change: no "Sign in to YouTube Music" banner on Home
+                                    titleContent = if (MeguMusic.HIDE) { { com.megu.phone.ui.MeguHomeHeader() } } else null, // MeguAnimes change: MeguAnimes logo and name instead of BitChord's wordmark
                                     onItemClick = { item, shelfTitle ->
                                         val song = shelfSong(item)
                                         // Hoisted because ShelfItem lives in :shared, and
