@@ -24,10 +24,9 @@ Everything that is undecided, not done or not confirmed, in one place. The owner
 **Needs the owner's decision**
 
 1. **The BitChord logo at the top left of Home** (three white lines above "Continue watching", circled in his 3:19 PM screenshot). The plan (section 2) says not to use BitChord's name or logo, so it has to go. Options: (A) the word "MeguAnimes" in the same spot, (B) the MeguAnimes logo as an image (he sends the file, or reuse the launcher icon), (C) remove it and pull the shelves up. Where it is drawn: Home's header, see the "wordmark" comments around `MainActivity.kt` line 4200 and `WordmarkInset` in `FrostedTopBar.kt`. `ic_logo` is also used by the Replay and lyrics share screens (hidden music features): leave those.
-2. **Discord SDK licence** (plan section 2): the proprietary `discord_partner_sdk.aar` inside a GPLv3 app has to be checked against Discord's terms before any public release; until then releases should stay private. The repository and its pre-releases are public, and this log records no decision. Ask the owner.
-3. **MeguAnimes' own version number.** The footer and the APK name show BitChord's version (1.11.1, `...bitchord-base-1.1...`); the old app counted 0.11.x (main is at 0.11.37, code 73). `versionCode` is BitChord's plus 1000 so it installs over the old app. Decide whether MeguAnimes gets its own number.
-4. **What happens to `main`** (the old update.zip app) when this branch is ready: replace, merge or keep both. The plan has no cut-over step and says not to touch `main`.
-5. **A MeguAnimes welcome page.** While music is hidden the first launch skips BitChord's welcome and goes to Home; sign-in is only in Settings > Account & integrations. A real welcome page is an option.
+2. **MeguAnimes' own version number.** The footer and the APK name show BitChord's version (1.11.1, `...bitchord-base-1.1...`); the old app counted 0.11.x (main is at 0.11.37, code 73). `versionCode` is BitChord's plus 1000 so it installs over the old app. Decide whether MeguAnimes gets its own number.
+3. **What happens to `main`** (the old update.zip app) when this branch is ready: replace, merge or keep both. The plan has no cut-over step and says not to touch `main`.
+4. **A MeguAnimes welcome page.** While music is hidden the first launch skips BitChord's welcome and goes to Home; sign-in is only in Settings > Account & integrations. A real welcome page is an option.
 
 **Not done**
 
@@ -43,6 +42,7 @@ Everything that is undecided, not done or not confirmed, in one place. The owner
 - Do not poll builds in a loop. Push, tell the owner when to expect the tag (about 13 minutes), check once when he asks.
 - A push that changes code cancels the build that is running; a push that changes only `*.md` starts no build and cancels nothing.
 - The owner pastes a GitHub token into the chat for pushes and was asked to revoke it afterwards; ask for a fresh one next time.
+- **Settled, do not raise again:** the Discord SDK terms question in plan sections 2 and 8. The owner is registered with the Discord developer portal and says it is done.
 - Do not trust an earlier note that says "nothing to fix" without opening the file: the session 10 note about the installer name was wrong.
 
 ## Step 6: hiding the music features (option A; the owner said "Proceed")
