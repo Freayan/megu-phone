@@ -1,9 +1,19 @@
 # MeguAnimes
 
-An Android anime app (meguanime.com), built from [BitChord](https://github.com/kushagrasinghx/bitchord): its screens, navigation, animations and player, with the MeguAnimes backend.
+MeguAnimes is an Android anime application built around the MeguAnimes services for catalogue browsing, account access, watch history, My List, downloads and video playback.
 
-**MeguAnimes 1.0.0** is on the branch `MeguPhone-modern` (called `bitchord-full` before 1.0.0). Where it stands: [`docs/bitchord-full-progress.md`](docs/bitchord-full-progress.md). The plan: [`docs/bitchord-full.md`](docs/bitchord-full.md). The original MeguAnimes app is kept in [`megu-legacy/`](megu-legacy/).
+The app uses an inherited media-player and UI foundation, adapted for MeguAnimes. Required source attribution and licence notices are preserved in [NOTICE](NOTICE) and [LICENSE](LICENSE).
 
-## Licence
+**Active development branch:** `MeguPhone-modern`  
+**Current app version:** `1.0.0`
 
-GPLv3, the same as BitChord. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE), which credits BitChord and records the upstream commit this was copied from.
+## Project documentation
+
+- [Architecture, decisions and migration plan](docs/MEGUANIMES-PLAN.md)
+- [Implementation progress and hand-off log](docs/MEGUANIMES-PROGRESS.md)
+- [Requires-attention register](docs/REQUIRES-ATTENTION.md)
+- [Agent instructions](AGENTS.md)
+
+> **REQUIRES ATTENTION:** the phone release build currently falls back to a signing key stored in this public repository. Read [the signing notice](docs/REQUIRES-ATTENTION.md) before preparing or promoting an app release.
+
+The repository also contains inherited component documentation for optional or hidden modules. Those documents may describe components that are not currently built or exposed in the MeguAnimes phone UI. Check the active app code and workflow before assuming a module ships in the current app.
