@@ -1623,7 +1623,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         startSearchPipeline()
         startSuggestPipeline()
         startTypeaheadMediaPipeline()
-        loadHome()
+        // MeguAnimes change (step 6): the YouTube Music Home feed is not drawn while music is hidden,
+        // so it is not fetched at launch either.
+        if (!com.megu.phone.MeguMusic.HIDE) loadHome()
         // Explore waits for its tab (see [onExploreShown]): its category list
         // and the dozen-odd artwork browses after it went out at launch with
         // Home's own requests, to the same host, for a page not yet opened.

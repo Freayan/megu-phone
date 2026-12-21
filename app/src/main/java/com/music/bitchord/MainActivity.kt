@@ -887,8 +887,14 @@ private fun BitChordApp(
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
     // Held through the slide away as well, so the glyphs don't turn dark over
     // the mesh while it is still on its way off the screen.
-    val onboardingShown = remember { MutableTransitionState(!onboardingComplete) }
-    onboardingShown.targetState = !onboardingComplete
+    // MeguAnimes change (step 6): the welcome is a Listen Together name and a Google / YouTube sign-in,
+    // both music. While music is hidden it is not shown and counts as done; MeguAnimes sign-in is in
+    // Settings > Account & integrations.
+    val onboardingShown = remember { MutableTransitionState(!onboardingComplete && !MeguMusic.HIDE) }
+    onboardingShown.targetState = !onboardingComplete && !MeguMusic.HIDE
+    LaunchedEffect(Unit) {
+        if (MeguMusic.HIDE && !onboardingComplete) AppSettings.setOnboardingComplete()
+    }
     val onboardingVisible = onboardingShown.currentState || onboardingShown.targetState
 
     // ---- Navigation ----
