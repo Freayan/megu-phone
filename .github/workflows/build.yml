@@ -1,6 +1,6 @@
-name: Build MeguAnimes (BitChord base)
+name: Build MeguAnimes
 
-# Branch MeguPhone-modern (called bitchord-full until MeguAnimes 1.0.0): the repository root IS the BitChord Gradle project.
+# Branch MeguPhone-modern (historical branch name: bitchord-full): the repository root contains the MeguAnimes Android project.
 # Every push that changes code builds the phone app (:app, "dev" flavor, RELEASE with R8,
 # signed with the fixed Megu key; a debug build is visibly choppy, see the progress log)
 # and publishes the APK under Releases. Ordinary pushes are PRE-RELEASES;
@@ -8,10 +8,10 @@ name: Build MeguAnimes (BitChord base)
 # GitHub Latest release. Routine test builds never replace the stable release.
 #
 # Where things are written down:
-#   docs/bitchord-full.md           the plan and the owner's decisions
-#   docs/bitchord-full-progress.md  what is done, what is next, how to read build results
+#   docs/MEGUANIMES-PLAN.md          the plan and the owner's decisions
+#   docs/MEGUANIMES-PROGRESS.md     what is done, what is next, how to read build results
 #
-# Adapted from BitChord's own .github/workflows/check.yml.
+# The build uses an inherited Android application foundation. Required attribution and licences are recorded in NOTICE.
 on:
   push:
     branches: [MeguPhone-modern]
@@ -36,13 +36,25 @@ jobs:
       - name: Get the repository
         uses: actions/checkout@v4
 
+      - name: REQUIRES ATTENTION — release signing identity
+        shell: bash
+        run: |
+          echo "::warning title=REQUIRES ATTENTION::The phone release build falls back to app/megu-debug.p12, a signing key tracked in this public repository. Treat the signing identity as publicly reproducible. Inform the owner before Latest release promotion; do not rotate or delete it without an approved migration plan."
+          {
+            echo "## ⚠️ REQUIRES ATTENTION"
+            echo "The phone release build falls back to the tracked `app/megu-debug.p12` key. Its signing identity is publicly reproducible. Inform the owner before promoting a normal Latest release; do not rotate or delete the key without an approved migration plan."
+            echo ""
+            echo "Details: [docs/REQUIRES-ATTENTION.md](docs/REQUIRES-ATTENTION.md)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK licences and the pieces BitChord needs
+      - name: Android SDK licences and required packages
         run: |
           mkdir -p "$ANDROID_HOME/licenses"
           printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" >> "$ANDROID_HOME/licenses/android-sdk-license"
@@ -68,7 +80,7 @@ jobs:
 
       - name: Write local.properties
         run: |
-          # All four may be empty; the build still works (see docs/bitchord-full.md section 4).
+          # All four may be empty; the build still works (see docs/MEGUANIMES-PLAN.md section 4).
           printf 'LASTFM_API_KEY=\nLASTFM_SECRET=\nLISTEN_TOGETHER_SERVER=\nADDON_AUTH_SERVER=\n' > local.properties
           chmod +x gradlew
 
@@ -101,7 +113,7 @@ jobs:
         run: |
           set -e
           # MeguAnimes' own version (push 1): the `versionName = "..."` line of app/build.gradle.kts.
-          # BASE is BitChord's number the code is based on (build.gradle.kts), for the release notes.
+          # BASE is the inherited base version recorded in the root build.gradle.kts, for release notes.
           VERSION=$(sed -n 's/^ *versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
           BASE=$(sed -n 's/.*bitchordVersionName"\] = "\(.*\)"/\1/p' build.gradle.kts | head -n 1)
           [ -n "$VERSION" ] || { echo "::error::Could not read versionName from app/build.gradle.kts"; exit 1; }
