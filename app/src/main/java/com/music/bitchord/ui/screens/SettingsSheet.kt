@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.megu.phone.MeguMusic // MeguAnimes change
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
@@ -451,7 +452,9 @@ fun SettingsScreen(
     // rows that answer from all of them, as the single page Settings once was.
     val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
-    fun shows(category: SettingsCategory) = section == category || searching
+    // MeguAnimes change (step 6): the music categories are hidden, also from a search.
+    fun shows(category: SettingsCategory) =
+        !(MeguMusic.HIDE && category in MEGU_HIDDEN_CATEGORIES) && (section == category || searching)
     val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
@@ -517,7 +520,7 @@ fun SettingsScreen(
                 // five signed-in people, and being signed in is the whole of what
                 // the row needs before it will do anything.
                 val listenTogetherTitle = stringResource(R.string.listen_together)
-                row(listenTogetherTitle, "jam", "party", "sync", "friends") {
+                if (!MeguMusic.HIDE) row(listenTogetherTitle, "jam", "party", "sync", "friends") { // MeguAnimes change (step 6)
                     SettingsRow(
                         icon = SfIcons.Groups,
                         title = listenTogetherTitle,
@@ -531,7 +534,7 @@ fun SettingsScreen(
                 // The other way to play with another device: your own PC, on
                 // the same network, as Spotify Connect does it.
                 val connectTitle = stringResource(R.string.connect_to_pc)
-                row(connectTitle, "pc", "desktop", "computer", "laptop", "devices", "connect", "transfer") {
+                if (!MeguMusic.HIDE) row(connectTitle, "pc", "desktop", "computer", "laptop", "devices", "connect", "transfer") { // MeguAnimes change (step 6)
                     ConnectSettingsRow(onClick = onConnect)
                 }
             }
@@ -542,7 +545,7 @@ fun SettingsScreen(
             // above lists that as the module's own row now. Lossless itself is no
             // longer a setting at all — see
             // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow].
-            SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
+            if (!MeguMusic.HIDE) SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) { // MeguAnimes change (step 6)
                 val sourceTitle = stringResource(R.string.source)
                 val sourceSubtitle = stringResource(R.string.sources_subtitle)
                 row(sourceTitle, sourceSubtitle, "addon", "lossless") {
@@ -1774,7 +1777,7 @@ fun SettingsScreen(
         // Only in a build that carries the watch app — see app/build.gradle.kts.
         // On the main page it is listed with the categories; here it answers
         // a search.
-        if (searching && watchAvailable) {
+        if (searching && watchAvailable && !MeguMusic.HIDE) { // MeguAnimes change (step 6)
             SearchableSettingsGroup(search) {
                 row(stringResource(R.string.wear_os_section), "watch", "wear os", "galaxy watch", "pixel watch", "install") {
                     WearOsSettingsRow(onClick = onWearOs)
@@ -3213,11 +3216,27 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     FONT(R.string.font),
 }
 
+/**
+ * MeguAnimes change (step 6): the categories that are about music, hidden while [MeguMusic.HIDE] is
+ * on. What stays: Appearance, Performance and Language (the MeguAnimes and Discord settings are
+ * reached through the account row at the top of the main page).
+ */
+private val MEGU_HIDDEN_CATEGORIES = setOf(
+    SettingsCategory.DOWNLOADS,
+    SettingsCategory.PLAYBACK,
+    SettingsCategory.CONTENT_PREFERENCES,
+    SettingsCategory.LOCAL_MUSIC,
+    SettingsCategory.STORAGE,
+    SettingsCategory.NETWORK,
+    SettingsCategory.YOUR_DATA,
+    SettingsCategory.MISCELLANEOUS,
+)
+
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     SettingsGroup {
-        SettingsCategory.entries.forEachIndexed { index, category ->
+        SettingsCategory.entries.filter { !(MeguMusic.HIDE && it in MEGU_HIDDEN_CATEGORIES) }.forEachIndexed { index, category ->
             if (index > 0) RowDivider()
             SettingsRow(
                 icon = category.icon,
