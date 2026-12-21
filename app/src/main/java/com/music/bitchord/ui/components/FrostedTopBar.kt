@@ -71,6 +71,8 @@ import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
+import com.megu.phone.MeguMusic
+import com.megu.phone.data.Account as MeguAccountStore
 import com.music.bitchord.R
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.settings.AppSettings
@@ -553,7 +555,13 @@ fun TopBarAccountButton(
                 )
             },
     ) {
-        val photo = account?.thumbnailUrl
+        // MeguAnimes change: while music is hidden there is no Google account here, the picture is the
+        // signed-in meguanime.com account's (blank or missing means the person glyph below).
+        val photo = if (MeguMusic.HIDE) {
+            MeguAccountStore.current?.avatar?.takeIf { it.isNotBlank() }
+        } else {
+            account?.thumbnailUrl
+        }
         if (photo != null) {
             AsyncImage(
                 model = photo,

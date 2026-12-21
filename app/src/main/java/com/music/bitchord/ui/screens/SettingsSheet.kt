@@ -2148,21 +2148,29 @@ fun SettingsScreen(
         if (section == null && searchQuery.isBlank()) {
         Text(
             text = buildAnnotatedString {
-                // MeguAnimes change (step 6): while music is hidden the footer says what this app is and keeps the
-                // credit to BitChord, and drops the links to BitChord's Discord, website and music backend.
-                append(if (MeguMusic.HIDE) "MeguAnimes  ·  based on " else "bitchord $version  ")
+                // MeguAnimes change (step 6): while music is hidden the footer is MeguAnimes' own, laid out like
+                // BitChord's was: name and version, then Discord and Website, pointing at MeguAnimes. The BitChord
+                // links and the music backend line are gone (the credit to BitChord stays in NOTICE).
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
                         color = MaterialTheme.colorScheme.primary,
                         textDecoration = TextDecoration.Underline,
                     ),
                 )
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
-                    append(if (MeguMusic.HIDE) "BitChord" else "GitHub")
-                }
                 if (MeguMusic.HIDE) {
-                    append(" $version")
+                    append("MeguAnimes $version  ")
+                    withLink(LinkAnnotation.Url("https://discord.gg/meguanime", linkStyles)) {
+                        append("Discord")
+                    }
+                    append("  ")
+                    withLink(LinkAnnotation.Url("https://meguanime.com", linkStyles)) {
+                        append("Website")
+                    }
                 } else {
+                    append("bitchord $version  ")
+                    withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
+                        append("GitHub")
+                    }
                     append("  ")
                     withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
                         append("Developer")
