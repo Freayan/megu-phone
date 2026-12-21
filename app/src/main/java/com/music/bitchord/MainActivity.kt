@@ -941,11 +941,15 @@ private fun BitChordApp(
     // when AniList gave nothing, so Home can show an error with Retry instead of loading for ever.
     var animeReload by remember { mutableIntStateOf(0) }
     var animeFailed by remember { mutableStateOf(false) }
+    // True from a pull-to-refresh until the anime shelves are back. The pull indicator only closes when
+    // this flips from true to false, so it has to exist (a permanent false leaves the spinner open).
+    var animeRefreshing by remember { mutableStateOf(false) }
     LaunchedEffect(homeState is UiState.Success, animeReload) {
         if (animeShelves.isEmpty()) {
             animeShelves = AnimeShelf.loadAll()
             animeFailed = animeShelves.isEmpty()
         }
+        animeRefreshing = false
     }
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
@@ -3783,9 +3787,10 @@ private fun BitChordApp(
                                             selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
                                         }
                                     },
-                                    refreshing = !MeguMusic.HIDE && MainViewModel.Feed.HOME in refreshing,
+                                    refreshing = if (MeguMusic.HIDE) animeRefreshing else MainViewModel.Feed.HOME in refreshing,
                                     onRefresh = {
                                         if (MeguMusic.HIDE) { // MeguAnimes change (step 6)
+                                            animeRefreshing = true
                                             animeFailed = false
                                             animeShelves = emptyList()
                                             animeReload++
@@ -4291,7 +4296,8 @@ private fun BitChordApp(
                                 else -> scrolled || selectedTab == TAB_SEARCH
                             }
                         },
-                        refreshing = currentFeed != null && currentFeed in refreshing,
+                        refreshing = (currentFeed != null && currentFeed in refreshing) ||
+                            (MeguMusic.HIDE && currentFeed == MainViewModel.Feed.HOME && animeRefreshing), // MeguAnimes change
                         pullFraction = { currentPull?.distanceFraction ?: 0f },
                         // The same step the back gesture takes — see [goBack] —
                         // offered on anything pushed over a tab.
@@ -4651,7 +4657,7 @@ private fun BitChordApp(
                             selectedIndex = barSelectedIndex, // MeguAnimes change
                             onTabSelected = onBarTabSelected, // MeguAnimes change
                             scrollConnection = navBarScroll,
-                            song = player.song,
+                            song = if (MeguMusic.HIDE) null else player.song, // MeguAnimes change: no leftover music mini player
                             isPlaying = player.isPlaying,
                             isLoading = playPauseBusy,
                             animationsActive = !showNowPlaying,
@@ -4688,7 +4694,7 @@ private fun BitChordApp(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         QueueActionNoticeHost(queueNotice)
-                        player.song?.let { song ->
+                        (if (MeguMusic.HIDE) null else player.song)?.let { song -> // MeguAnimes change: no leftover music mini player
                             MiniPlayer(
                                 song = song,
                                 isPlaying = player.isPlaying,

@@ -2148,7 +2148,9 @@ fun SettingsScreen(
         if (section == null && searchQuery.isBlank()) {
         Text(
             text = buildAnnotatedString {
-                append("bitchord $version  ")
+                // MeguAnimes change (step 6): while music is hidden the footer says what this app is and keeps the
+                // credit to BitChord, and drops the links to BitChord's Discord, website and music backend.
+                append(if (MeguMusic.HIDE) "MeguAnimes  ·  based on " else "bitchord $version  ")
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
                         color = MaterialTheme.colorScheme.primary,
@@ -2156,21 +2158,25 @@ fun SettingsScreen(
                     ),
                 )
                 withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
-                    append("GitHub")
+                    append(if (MeguMusic.HIDE) "BitChord" else "GitHub")
                 }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
-                    append("Developer")
+                if (MeguMusic.HIDE) {
+                    append(" $version")
+                } else {
+                    append("  ")
+                    withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
+                        append("Developer")
+                    }
+                    append("  ")
+                    withLink(LinkAnnotation.Url("https://discord.gg/pDdKfrdHY6", linkStyles)) {
+                        append("Discord")
+                    }
+                    append("  ")
+                    withLink(LinkAnnotation.Url("https://bitchord.kushagrasingh.in/", linkStyles)) {
+                        append("Website")
+                    }
+                    append("\n~YouTube Music & Listen Together Backend")
                 }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://discord.gg/pDdKfrdHY6", linkStyles)) {
-                    append("Discord")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://bitchord.kushagrasingh.in/", linkStyles)) {
-                    append("Website")
-                }
-                append("\n~YouTube Music & Listen Together Backend")
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
