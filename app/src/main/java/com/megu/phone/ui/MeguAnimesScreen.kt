@@ -11,11 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.megu.phone.data.Account
+import com.megu.phone.data.AppSettings
 import com.megu.phone.data.ListStatus
 import com.megu.phone.data.MyList
 import com.megu.phone.data.Progress
 import com.megu.phone.data.Sync
 import com.megu.phone.data.SyncPhase
+import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.screens.DestructiveRow
 import com.music.bitchord.ui.screens.RowDivider
 import com.music.bitchord.ui.screens.SettingsGroup
@@ -89,6 +91,42 @@ fun MeguAnimesScreen(
         }
 
         SettingsGroup(
+            header = "Playback",
+            footer = "Applies to the next video you open. Downloads use the same maximum quality.",
+        ) {
+            SettingsRow(
+                title = "Prefer Dub",
+                subtitle = "Open shows in Dub when they have one",
+                trailing = {
+                    IosSwitch(
+                        checked = AppSettings.defaultDub,
+                        onCheckedChange = { AppSettings.changeDefaultDub(it) },
+                    )
+                },
+                onClick = { AppSettings.changeDefaultDub(!AppSettings.defaultDub) },
+            )
+            RowDivider()
+            SettingsRow(
+                title = "Maximum quality",
+                subtitle = "Tap to change",
+                value = qualityLabel(AppSettings.maxQuality),
+                onClick = { AppSettings.changeMaxQuality(nextQuality(AppSettings.maxQuality)) },
+            )
+            RowDivider()
+            SettingsRow(
+                title = "Hold for 2x",
+                subtitle = "Press and hold the video to play faster",
+                trailing = {
+                    IosSwitch(
+                        checked = AppSettings.holdFor2x,
+                        onCheckedChange = { AppSettings.changeHoldFor2x(it) },
+                    )
+                },
+                onClick = { AppSettings.changeHoldFor2x(!AppSettings.holdFor2x) },
+            )
+        }
+
+        SettingsGroup(
             header = "My List",
             footer = if (saved.isEmpty()) "Nothing saved yet." else "${saved.size} saved on this phone.",
         ) {
@@ -116,5 +154,32 @@ fun MeguAnimesScreen(
                 value = watching.size.toString(),
             )
         }
+
+        SettingsGroup(
+            header = "Additional settings",
+            footer = "Also sends the website's own headers to meguanime.com, which the site owner agreed to. Turn it off if videos or lists stop loading.",
+        ) {
+            SettingsRow(
+                title = "Site compatibility",
+                trailing = {
+                    IosSwitch(
+                        checked = AppSettings.siteCompat,
+                        onCheckedChange = { AppSettings.changeSiteCompat(it) },
+                    )
+                },
+                onClick = { AppSettings.changeSiteCompat(!AppSettings.siteCompat) },
+            )
+        }
     }
+}
+
+/** 0 means "no limit chosen": the player decides (it stops at 720p on a metered network). */
+private fun qualityLabel(height: Int): String = if (height > 0) "${height}p" else "Auto"
+
+/** Auto, then 1080p, 720p, 480p, then back to Auto. */
+private fun nextQuality(height: Int): Int = when (height) {
+    0 -> 1080
+    1080 -> 720
+    720 -> 480
+    else -> 0
 }

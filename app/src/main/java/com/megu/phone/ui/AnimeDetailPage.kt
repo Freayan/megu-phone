@@ -45,6 +45,7 @@ import coil3.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import com.megu.phone.player.PlayerActivity // MeguAnimes change
 import com.megu.phone.data.Anime
+import com.megu.phone.data.AppSettings
 import com.megu.phone.data.EpisodeMeta
 import com.megu.phone.data.LangInfo
 import com.megu.phone.data.ListStatus
@@ -172,7 +173,7 @@ private fun AnimeDetailContent(
     onOpenAnime: (id: Int, title: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var dub by remember(anime.id) { mutableStateOf(false) }
+    var dub by remember(anime.id) { mutableStateOf(AppSettings.defaultDub) }
     // A show with no English dub is always Sub, whatever was chosen for another one.
     val showDub = dub && lang?.hasDub == true
     val episodes = remember(anime, lang, showDub) { episodeList(anime, lang, showDub) }
