@@ -44,7 +44,6 @@ fun MeguAnimesScreen(
     val progressVersion = Progress.version
     val saved = remember(listVersion) { MyList.all() }
     val watching = remember(progressVersion) { Progress.continueWatching() }
-    val linked = Account.current
     val signedIn = Account.isLinked
     val sync = Sync.state
     val scope = rememberCoroutineScope()
@@ -63,12 +62,10 @@ fun MeguAnimesScreen(
                 "Your list and progress are kept on this phone. Signing in links them to your MeguAnimes account."
             },
         ) {
+            // The same card as BitChord's account page: round picture, name, a line under it.
+            MeguAccountCard(onClick = if (signedIn) null else onSignIn, showChevron = !signedIn)
             if (signedIn) {
-                SettingsRow(
-                    title = linked?.name?.takeIf { it.isNotBlank() } ?: "Signed in",
-                    subtitle = "MeguAnimes account",
-                )
-                RowDivider()
+                MeguFullWidthDivider()
                 SettingsRow(
                     title = "Sync now",
                     subtitle = when (sync.phase) {
@@ -79,51 +76,9 @@ fun MeguAnimesScreen(
                     },
                     onClick = { scope.launch { Sync.pull() } },
                 )
-                RowDivider()
+                MeguFullWidthDivider()
                 DestructiveRow(label = "Sign out", onClick = { Account.signOut() })
-            } else {
-                SettingsRow(
-                    title = "Not signed in",
-                    subtitle = "Tap to sign in to MeguAnimes",
-                    onClick = onSignIn,
-                )
             }
-        }
-
-        SettingsGroup(
-            header = "Playback",
-            footer = "Applies to the next video you open. Downloads use the same maximum quality.",
-        ) {
-            SettingsRow(
-                title = "Prefer Dub",
-                subtitle = "Open shows in Dub when they have one",
-                trailing = {
-                    IosSwitch(
-                        checked = AppSettings.defaultDub,
-                        onCheckedChange = { AppSettings.changeDefaultDub(it) },
-                    )
-                },
-                onClick = { AppSettings.changeDefaultDub(!AppSettings.defaultDub) },
-            )
-            RowDivider()
-            SettingsRow(
-                title = "Maximum quality",
-                subtitle = "Tap to change",
-                value = qualityLabel(AppSettings.maxQuality),
-                onClick = { AppSettings.changeMaxQuality(nextQuality(AppSettings.maxQuality)) },
-            )
-            RowDivider()
-            SettingsRow(
-                title = "Hold for 2x",
-                subtitle = "Press and hold the video to play faster",
-                trailing = {
-                    IosSwitch(
-                        checked = AppSettings.holdFor2x,
-                        onCheckedChange = { AppSettings.changeHoldFor2x(it) },
-                    )
-                },
-                onClick = { AppSettings.changeHoldFor2x(!AppSettings.holdFor2x) },
-            )
         }
 
         SettingsGroup(
@@ -171,15 +126,4 @@ fun MeguAnimesScreen(
             )
         }
     }
-}
-
-/** 0 means "no limit chosen": the player decides (it stops at 720p on a metered network). */
-private fun qualityLabel(height: Int): String = if (height > 0) "${height}p" else "Auto"
-
-/** Auto, then 1080p, 720p, 480p, then back to Auto. */
-private fun nextQuality(height: Int): Int = when (height) {
-    0 -> 1080
-    1080 -> 720
-    720 -> 480
-    else -> 0
 }

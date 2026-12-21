@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.screens
 
 import com.megu.phone.MeguMusic // MeguAnimes change
+import com.megu.phone.ui.MeguPlaybackGroup // MeguAnimes change
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
@@ -698,7 +699,9 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
+        // MeguAnimes change: while music is hidden, Playback holds MeguAnimes' video settings.
+        if (MeguMusic.HIDE && section == SettingsCategory.PLAYBACK) MeguPlaybackGroup()
+        if (!MeguMusic.HIDE && shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.playback),
             footer = stringResource(R.string.bit_perfect_bypassed_footer).takeIf { bitPerfectReady },
@@ -3237,12 +3240,12 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 
 /**
  * MeguAnimes change (step 6): the categories that are about music, hidden while [MeguMusic.HIDE] is
- * on. What stays: Appearance, Performance and Language (the MeguAnimes and Discord settings are
- * reached through the account row at the top of the main page).
+ * on. What stays: Playback (it shows the MeguAnimes playback settings, see [MeguPlaybackGroup]),
+ * Appearance, Performance and Language (the MeguAnimes and Discord settings are reached through the
+ * account row at the top of the main page).
  */
 private val MEGU_HIDDEN_CATEGORIES = setOf(
     SettingsCategory.DOWNLOADS,
-    SettingsCategory.PLAYBACK,
     SettingsCategory.CONTENT_PREFERENCES,
     SettingsCategory.LOCAL_MUSIC,
     SettingsCategory.STORAGE,
