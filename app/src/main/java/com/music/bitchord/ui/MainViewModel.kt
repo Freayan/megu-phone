@@ -261,7 +261,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val typeaheadResults: StateFlow<List<SearchResult>> = _typeaheadResults.asStateFlow()
 
     /** Where the Search tab looks — see [setSearchSource]. */
-    private val _searchSource = MutableStateFlow(SearchSource.YOUTUBE)
+    private val _searchSource = MutableStateFlow(if (com.megu.phone.MeguMusic.HIDE) SearchSource.ANIME else SearchSource.YOUTUBE) // MeguAnimes change (step 6)
     val searchSource: StateFlow<SearchSource> = _searchSource.asStateFlow()
 
     /**

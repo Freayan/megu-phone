@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
+import com.megu.phone.MeguMusic // MeguAnimes change
 import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
 import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
@@ -617,6 +618,10 @@ private fun BitChordApp(
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Explore loads the first time it's shown, not at launch beside Home.
+    // MeguAnimes change (step 6): Explore and Radio are hidden, so a saved choice of either opens Home.
+    LaunchedEffect(Unit) {
+        if (MeguMusic.HIDE && (selectedTab == TAB_EXPLORE || selectedTab == TAB_RADIO)) selectedTab = TAB_HOME
+    }
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
     }
@@ -925,8 +930,16 @@ private fun BitChordApp(
     var animeShelves by remember { mutableStateOf<List<HomeShelf>>(emptyList()) }
     // MeguAnimes change: Continue watching and My List, from this phone's saved data.
     val localAnime = AnimeShelf.rememberLocalShelves()
-    LaunchedEffect(homeState is UiState.Success) {
-        if (animeShelves.isEmpty()) animeShelves = AnimeShelf.loadAll()
+    // MeguAnimes change (step 6): with music hidden Home is only anime, so the shelves must not wait
+    // for BitChord's music feed. Retry and pull-to-refresh bump [animeReload]; [animeFailed] is set
+    // when AniList gave nothing, so Home can show an error with Retry instead of loading for ever.
+    var animeReload by remember { mutableIntStateOf(0) }
+    var animeFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(homeState is UiState.Success, animeReload) {
+        if (animeShelves.isEmpty()) {
+            animeShelves = AnimeShelf.loadAll()
+            animeFailed = animeShelves.isEmpty()
+        }
     }
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
@@ -935,10 +948,17 @@ private fun BitChordApp(
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val homeLayout by AppSettings.homeLayout.collectAsStateWithLifecycle()
     // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, animeShelves, localAnime) {
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, animeShelves, localAnime, animeFailed) {
         val loaded = homeState as? UiState.Success
         val anime = localAnime + animeShelves // MeguAnimes change
-        if (loaded != null && (hideHomeVideos || hideRecents || anime.isNotEmpty())) {
+        if (MeguMusic.HIDE) {
+            // MeguAnimes change (step 6): music hidden, Home is the anime shelves and nothing else.
+            when {
+                anime.isNotEmpty() -> UiState.Success(anime)
+                animeFailed -> UiState.Error("Could not load anime. Check your connection and try again.")
+                else -> UiState.Loading
+            }
+        } else if (loaded != null && (hideHomeVideos || hideRecents || anime.isNotEmpty())) {
             var shelves = loaded.data
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
@@ -1466,6 +1486,14 @@ private fun BitChordApp(
             BottomTab(searchLabel, BitChordIcons.TabSearch),
         )
     }
+    // MeguAnimes change (step 6): the tab numbers (TAB_*) stay as they are, because they are saved and
+    // used all over this file. Only the bar changes: with music hidden it draws Home, Library and
+    // Search, and translates between its own positions and the tab numbers.
+    val barTabIds = remember {
+        if (MeguMusic.HIDE) listOf(TAB_HOME, TAB_LIBRARY, TAB_SEARCH)
+        else listOf(TAB_HOME, TAB_EXPLORE, TAB_RADIO, TAB_LIBRARY, TAB_SEARCH)
+    }
+    val barTabs = remember(tabs) { barTabIds.map { tabs[it] } }
 
     val scope = rememberCoroutineScope()
 
@@ -3694,11 +3722,11 @@ private fun BitChordApp(
                                 )
                             } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                                 TAB_HOME -> HomeScreen(
-                                    state = if (selectedHomeChip != null) visibleHomeChipFeed else visibleHomeState,
+                                    state = if (selectedHomeChip != null && !MeguMusic.HIDE) visibleHomeChipFeed else visibleHomeState,
                                     listState = homeListState,
                                     currentSong = player.song,
                                     isPlaying = player.isPlaying,
-                                    title = stringResource(R.string.listen_now),
+                                    title = if (MeguMusic.HIDE) "Watch now" else stringResource(R.string.listen_now), // MeguAnimes change
                                     signedIn = signedIn,
                                     onSignIn = null, // MeguAnimes change: no "Sign in to YouTube Music" banner on Home
                                     onItemClick = { item, shelfTitle ->
@@ -3741,32 +3769,46 @@ private fun BitChordApp(
                                     },
                                     onItemLongPress = onShelfLongPress,
                                     onRetry = {
-                                        selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
+                                        if (MeguMusic.HIDE) { // MeguAnimes change (step 6): reload the anime shelves
+                                            animeFailed = false
+                                            animeShelves = emptyList()
+                                            animeReload++
+                                        } else {
+                                            selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
+                                        }
                                     },
-                                    refreshing = MainViewModel.Feed.HOME in refreshing,
-                                    onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
+                                    refreshing = !MeguMusic.HIDE && MainViewModel.Feed.HOME in refreshing,
+                                    onRefresh = {
+                                        if (MeguMusic.HIDE) { // MeguAnimes change (step 6)
+                                            animeFailed = false
+                                            animeShelves = emptyList()
+                                            animeReload++
+                                        } else {
+                                            viewModel.refresh(MainViewModel.Feed.HOME)
+                                        }
+                                    },
                                     pullState = homePull,
                                     contentPadding = listPadding,
-                                    onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
-                                    loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
-                                    chips = homeChips,
-                                    selectedChip = selectedHomeChip,
-                                    onChipSelect = if (hideHomeChips) null else { chip ->
+                                    onLoadMore = if (MeguMusic.HIDE) null else if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome, // MeguAnimes change
+                                    loadingMore = !MeguMusic.HIDE && (if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore), // MeguAnimes change
+                                    chips = if (MeguMusic.HIDE) emptyList() else homeChips, // MeguAnimes change
+                                    selectedChip = if (MeguMusic.HIDE) null else selectedHomeChip, // MeguAnimes change
+                                    onChipSelect = if (hideHomeChips || MeguMusic.HIDE) null else { chip ->
                                         viewModel.selectHomeChip(chip)
                                         // The chip row is at the head of the feed; a new feed starts there.
                                         scope.launch { homeListState.scrollToItem(0) }
                                     },
-                                    recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
-                                    topPicks = topPicks,
-                                    topPicksLoading = topPicksLoading,
+                                    recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents && !MeguMusic.HIDE, // MeguAnimes change
+                                    topPicks = if (MeguMusic.HIDE) null else topPicks, // MeguAnimes change
+                                    topPicksLoading = !MeguMusic.HIDE && topPicksLoading, // MeguAnimes change
                                     listenerName = account?.name,
                                     // Neither shelf is drawn without its callback.
-                                    onTopPickClick = openTopPick.takeUnless { hideTopPicks },
-                                    onMoodClick = playMood.takeUnless { hideHomeMoods },
+                                    onTopPickClick = openTopPick.takeUnless { hideTopPicks || MeguMusic.HIDE }, // MeguAnimes change
+                                    onMoodClick = playMood.takeUnless { hideHomeMoods || MeguMusic.HIDE }, // MeguAnimes change
                                     onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                     // Nothing on Home is seen while the greeting covers it.
                                     artworkMotion = artworkMotion,
-                                    replayYear = replayYearBadge,
+                                    replayYear = if (MeguMusic.HIDE) null else replayYearBadge, // MeguAnimes change
                                     homeLayout = homeLayout,
                                     onTopPickLongPress = { pick ->
                                         pick.browseId?.let { browseId ->
@@ -3834,7 +3876,8 @@ private fun BitChordApp(
                                             bottom = listPadding.calculateBottomPadding(),
                                         ),
                                         sourceSwitcher = {
-                                            SegmentedControl(
+                                            // MeguAnimes change (step 6): anime is the only source while music is hidden.
+                                            if (!MeguMusic.HIDE) SegmentedControl(
                                                 options = listOf(
                                                     stringResource(R.string.search_source_youtube),
                                                     stringResource(R.string.library),
@@ -4565,6 +4608,9 @@ private fun BitChordApp(
                             searchFocusRequested = true
                         }
                     }
+                    // MeguAnimes change (step 6): what the bar calls with its own position.
+                    val onBarTabSelected: (Int) -> Unit = { position -> onTabSelected(barTabIds[position]) }
+                    val barSelectedIndex = barTabIds.indexOf(selectedTab).coerceAtLeast(0)
 
                     val haptics = rememberHaptics()
                     val scrollScope = rememberCoroutineScope()
@@ -4595,9 +4641,9 @@ private fun BitChordApp(
                         // controls dock into the tab bar rather than riding above it,
                         // and the pair folds together on scroll. See [GlassNavBar].
                         GlassNavBar(
-                            tabs = tabs,
-                            selectedIndex = selectedTab,
-                            onTabSelected = onTabSelected,
+                            tabs = barTabs, // MeguAnimes change
+                            selectedIndex = barSelectedIndex, // MeguAnimes change
+                            onTabSelected = onBarTabSelected, // MeguAnimes change
                             scrollConnection = navBarScroll,
                             song = player.song,
                             isPlaying = player.isPlaying,
@@ -4663,10 +4709,10 @@ private fun BitChordApp(
                             Spacer(Modifier.height(8.dp))
                         }
                         FloatingBottomBar(
-                            tabs = tabs,
-                            selectedIndex = selectedTab,
+                            tabs = barTabs, // MeguAnimes change
+                            selectedIndex = barSelectedIndex, // MeguAnimes change
                             hazeState = hazeState,
-                            onTabSelected = onTabSelected,
+                            onTabSelected = onBarTabSelected, // MeguAnimes change
                             onActiveTabTap = onActiveTabTap,
                         )
                     }
