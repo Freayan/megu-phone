@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MeguAnimes change: texts of the two welcome pages (owner's mockup, session 12). Not translated yet
+     (push 2 translates them): BitChord's own welcome texts are. "Next", "Skip sign in" and "Back" reuse
+     BitChord's onboarding_next, onboarding_skip_sign_in and onboarding_back. -->
+<resources>
+    <string name="megu_welcome_title" translatable="false">Watch anime on MeguAnimes</string>
+    <string name="megu_welcome_body" translatable="false">Your anime, My List and Continue watching, all in one place.</string>
+    <string name="megu_welcome_connect_title" translatable="false">Sign in to your MeguAnimes account</string>
+    <string name="megu_welcome_connect_body" translatable="false">Bring your My List, Continue watching and progress with you.</string>
+    <string name="megu_welcome_sign_in" translatable="false">Sign in</string>
+</resources>

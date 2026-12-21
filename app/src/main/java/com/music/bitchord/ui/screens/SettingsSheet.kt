@@ -1345,6 +1345,10 @@ fun SettingsScreen(
                     )
                 }
             }
+            // MeguAnimes change (push 1): everything from here to the end of Appearance is music only
+            // (cover art, total duration, player theme, animated covers, artist signatures, lyrics). Hidden
+            // while music is hidden; they come back with MeguMusic.HIDE = false.
+            if (!MeguMusic.HIDE) {
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
@@ -1610,6 +1614,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            } // MeguAnimes change: end of the music-only rows
         }
 
         if (shows(SettingsCategory.PERFORMANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.performance)) {

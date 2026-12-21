@@ -2,7 +2,7 @@
 
 An Android anime app (meguanime.com), built from [BitChord](https://github.com/kushagrasinghx/bitchord): its screens, navigation, animations and player, with the MeguAnimes backend.
 
-**Work in progress** on the branch `bitchord-full`. Where it stands: [`docs/bitchord-full-progress.md`](docs/bitchord-full-progress.md). The plan: [`docs/bitchord-full.md`](docs/bitchord-full.md). The original MeguAnimes app is kept in [`megu-legacy/`](megu-legacy/).
+**MeguAnimes 1.0.0** is on the branch `MeguPhone-modern` (called `bitchord-full` before 1.0.0). Where it stands: [`docs/bitchord-full-progress.md`](docs/bitchord-full-progress.md). The plan: [`docs/bitchord-full.md`](docs/bitchord-full.md). The original MeguAnimes app is kept in [`megu-legacy/`](megu-legacy/).
 
 ## Licence
 

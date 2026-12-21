@@ -69,6 +69,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.megu.phone.MeguMusic // MeguAnimes change
+import com.megu.phone.ui.MeguWelcomePage // MeguAnimes change
+import com.megu.phone.ui.MeguWelcomeSignInPage // MeguAnimes change
 import com.music.bitchord.R
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.ic_google_g
@@ -166,7 +169,13 @@ fun OnboardingScreen(
         ) { shown ->
             OnboardingPage {
                 when (shown) {
-                    PAGE_NAME -> NamePage(
+                    // MeguAnimes change: while music is hidden the pages are MeguAnimes' own
+                    // (MeguWelcomePages.kt, the owner's mockup); BitChord's are the else branches.
+                    PAGE_NAME -> if (MeguMusic.HIDE) {
+                        MeguWelcomePage(
+                            onNext = { if (signedIn) onFinish() else page = PAGE_CONNECT },
+                        )
+                    } else NamePage(
                         name = name,
                         onNameChange = { name = it.take(NAME_LIMIT) },
                         onNext = next@{
@@ -177,7 +186,13 @@ fun OnboardingScreen(
                             if (signedIn) onFinish() else page = PAGE_CONNECT
                         },
                     )
-                    else -> ConnectPage(
+                    else -> if (MeguMusic.HIDE) {
+                        MeguWelcomeSignInPage(
+                            onBack = { page = PAGE_NAME },
+                            onSignIn = onSignIn,
+                            onSkip = onFinish,
+                        )
+                    } else ConnectPage(
                         onBack = { page = PAGE_NAME },
                         onSignIn = onSignIn,
                         onSkip = onFinish,
@@ -301,7 +316,8 @@ private fun ColumnScope.ConnectPage(
 
 /** Replay's heading, scaled up: the one line each page exists to say. */
 @Composable
-private fun Title(text: String) {
+// MeguAnimes change: internal (was private), MeguWelcomePages.kt draws it.
+internal fun Title(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.displayLarge.copy(
@@ -364,8 +380,9 @@ private fun NameField(value: String, onValueChange: (String) -> Unit, onDone: ()
  * own welcome sheet does it; secondary is the same shape in frosted white, so
  * the pair reads as a choice rather than a button and an afterthought.
  */
+// MeguAnimes change: internal (was private), MeguWelcomePages.kt draws it.
 @Composable
-private fun PillButton(
+internal fun PillButton(
     label: String,
     onClick: () -> Unit,
     primary: Boolean,
@@ -412,8 +429,9 @@ private fun PillButton(
     }
 }
 
+// MeguAnimes change: internal (was private), MeguWelcomePages.kt draws it.
 @Composable
-private fun BackButton(onClick: () -> Unit) {
+internal fun BackButton(onClick: () -> Unit) {
     Box(
         Modifier
             .size(40.dp)

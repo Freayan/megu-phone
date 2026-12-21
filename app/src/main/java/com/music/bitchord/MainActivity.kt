@@ -887,14 +887,11 @@ private fun BitChordApp(
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
     // Held through the slide away as well, so the glyphs don't turn dark over
     // the mesh while it is still on its way off the screen.
-    // MeguAnimes change (step 6): the welcome is a Listen Together name and a Google / YouTube sign-in,
-    // both music. While music is hidden it is not shown and counts as done; MeguAnimes sign-in is in
-    // Settings > Account & integrations.
-    val onboardingShown = remember { MutableTransitionState(!onboardingComplete && !MeguMusic.HIDE) }
-    onboardingShown.targetState = !onboardingComplete && !MeguMusic.HIDE
-    LaunchedEffect(Unit) {
-        if (MeguMusic.HIDE && !onboardingComplete) AppSettings.setOnboardingComplete()
-    }
+    // MeguAnimes change (push 1): BitChord's welcome is back, as it was upstream. While music is hidden
+    // its two pages are MeguAnimes' own (OnboardingScreen.kt, MeguWelcomePages.kt). Step 6 phase 4 had
+    // switched the welcome off and marked it done; a phone that went through that keeps "done".
+    val onboardingShown = remember { MutableTransitionState(!onboardingComplete) }
+    onboardingShown.targetState = !onboardingComplete
     val onboardingVisible = onboardingShown.currentState || onboardingShown.targetState
 
     // ---- Navigation ----
@@ -5974,12 +5971,22 @@ private fun BitChordApp(
             ) { it },
         ) {
             OnboardingScreen(
-                signedIn = signedIn,
+                // MeguAnimes change: while music is hidden "signed in" is the MeguAnimes account
+                // (a phone that already has one skips the sign-in page), and "Sign in" ends the welcome
+                // and opens the MeguAnimes sign-in page (the code typed on meguanime.com/tv).
+                signedIn = if (MeguMusic.HIDE) com.megu.phone.data.Account.isLinked else signedIn,
                 initialName = remember {
                     ListenTogether.nickname().ifBlank { account?.name.orEmpty() }
                 },
                 onNameChosen = ListenTogether::setNickname,
-                onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                onSignIn = {
+                    if (MeguMusic.HIDE) {
+                        AppSettings.setOnboardingComplete()
+                        navigator.push(AppRoute.MeguSignIn)
+                    } else {
+                        webSession = WebSessionMode.SIGN_IN
+                    }
+                },
                 onFinish = AppSettings::setOnboardingComplete,
             )
         }

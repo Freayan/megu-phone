@@ -107,7 +107,10 @@ android {
         // refuses an install whose versionCode is lower than the installed one, and the old Megu
         // app was already at 73-77 while BitChord is at 47. Still follows BitChord's number upwards.
         versionCode = (rootProject.extra["bitchordVersionCode"] as Int) + 1000
-        versionName = rootProject.extra["bitchordVersionName"] as String
+        // MeguAnimes change (push 1): MeguAnimes has its own version number, starting at 1.0.0 (BitChord's
+        // is rootProject.extra["bitchordVersionName"], 1.11.1, and stays as the upstream number the code
+        // is based on). The release workflow reads this line. versionCode above still follows BitChord's.
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

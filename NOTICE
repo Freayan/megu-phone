@@ -12,7 +12,7 @@ It is a modified version of BitChord.
   Taken at:  commit 7fea3d11b6e76d142ff78ce36fd24034c820cac0
              (17 December 2026, "Merge pull request #2485 from kushagrasinghx/v1.11.1")
   Copied:    20 December 2026, in the commit "Add BitChord, unmodified"
-             on the branch bitchord-full of this repository
+             on the branch bitchord-full of this repository (renamed MeguPhone-modern at 1.0.0)
 
 Notice of modification (GPLv3 section 5a): this repository changes BitChord
 from 20 December 2026 on. Every change is recorded in the git history; the
