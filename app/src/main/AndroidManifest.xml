@@ -117,20 +117,14 @@
         </service>
 
         <!-- Android Auto support -->
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-        <meta-data
-            android:name="com.google.android.gms.car.application.theme"
-            android:resource="@style/Theme.BitChord.Car" />
+        <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back. <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" /> -->
+        <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back. <meta-data android:name="com.google.android.gms.car.application.theme" android:resource="@style/Theme.BitChord.Car" /> -->
         <!--
           The BitChord mark Android Auto tints onto its own surfaces, such as the
           dashboard's media card; without it the card shows an empty square.
           The notification's silhouette is already the single-colour form it needs.
         -->
-        <meta-data
-            android:name="androidx.car.app.TintableAttributionIcon"
-            android:resource="@drawable/ic_notification_logo" />
+        <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back. <meta-data android:name="androidx.car.app.TintableAttributionIcon" android:resource="@drawable/ic_notification_logo" /> -->
 
         <!--
           No android:screenOrientation here, deliberately: the app follows the
@@ -156,9 +150,7 @@
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/Theme.BitChord">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <!--
+            <!--
                   What makes the system call this a music app. "Play music" from
                   the assistant, Android Auto's media list and the OEM pickers
                   that put up "Complete action using" all ask for
@@ -167,19 +159,25 @@
                   from that dialog while every other player on the device was in
                   it.
                 -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.APP_MUSIC" />
             </intent-filter>
+            -->
 
             <!--
               The pre-Lollipop spelling of the same request. Deprecated, and
               still what some OEM shortcuts and headset "open music" buttons
               fire, so it costs one filter to be reachable from them too.
             -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
             <intent-filter>
                 <action android:name="android.intent.action.MUSIC_PLAYER" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.APP_MUSIC" />
             </intent-filter>
+            -->
 
             <!--
               "Play <something>" said out loud, and the search a media app is
@@ -187,10 +185,12 @@
               query means "play music" with nothing said about what, which is
               resumed rather than searched — see [MusicLink].
             -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
             <intent-filter>
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            -->
 
             <!--
               YouTube Music links: a song, an album, a playlist or an artist,
@@ -213,6 +213,7 @@
               Schemes and paths still multiply out: every scheme × every path
               prefix listed here is one accepted shape.
             -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -226,11 +227,13 @@
                 <data android:pathPrefix="/channel" />
                 <data android:pathPrefix="/search" />
             </intent-filter>
+            -->
             <!--
               youtu.be short links, which are a bare video id and nothing else.
               Kept in their own filter because the path there *is* the id, so it
               can't share the path prefixes above.
             -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -239,10 +242,12 @@
                 <data android:scheme="https" />
                 <data android:host="youtu.be" />
             </intent-filter>
+            -->
 
             <!-- Public Listen Together invites. autoVerify makes a tap open
                  BitChord directly once the domain publishes its assetlinks
                  association for the production signing certificate. -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -252,8 +257,10 @@
                     android:host="bitchord.kushagrasingh.in"
                     android:pathPattern="/invite/......" />
             </intent-filter>
+            -->
 
             <!-- Custom scheme for Listen Together invites on custom server deployments. -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -262,6 +269,7 @@
                     android:scheme="bitchord"
                     android:host="party" />
             </intent-filter>
+            -->
 
             <!--
               Share → BitChord, from YT Music's own share sheet or from
@@ -269,11 +277,13 @@
               wrote around the URL, so the URL is picked out of it rather than
               parsed whole.
             -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            -->
 
             <!--
               "Open with" for an audio file: a file manager, a downloads list, a
@@ -282,6 +292,7 @@
               spellings are there because some file managers still type those
               files as applications. Answered by MusicLink.LocalFile.
             -->
+            <!-- MeguAnimes change (step 6): hidden music entry point. Take the comment marks off to bring it back.
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -292,6 +303,7 @@
                 <data android:mimeType="application/x-ogg" />
                 <data android:mimeType="application/x-flac" />
             </intent-filter>
+            -->
         </activity>
 
         <!-- MeguAnimes change: the full-screen video player (Megu's PlayerActivity). -->
@@ -655,6 +667,7 @@
         -->
         <service
             android:name=".wear.WearCommandService"
+            android:enabled="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
@@ -730,6 +743,7 @@
         -->
         <receiver
             android:name=".widget.MediaWidgetSquare"
+            android:enabled="false"
             android:exported="false"
             android:label="@string/widget_square_label">
             <intent-filter>
@@ -742,6 +756,7 @@
 
         <receiver
             android:name=".widget.MediaWidgetWide"
+            android:enabled="false"
             android:exported="false"
             android:label="@string/widget_wide_label">
             <intent-filter>
@@ -755,6 +770,7 @@
         <!-- The 4×1 capsule. Its own provider and layout; see MediaWidgetPill. -->
         <receiver
             android:name=".widget.MediaWidgetPill"
+            android:enabled="false"
             android:exported="false"
             android:label="@string/widget_pill_label">
             <intent-filter>
@@ -768,6 +784,7 @@
         <!-- Quick Settings tile: play or pause the last queue. See PlaybackTile. -->
         <service
             android:name=".widget.PlaybackTile"
+            android:enabled="false"
             android:exported="true"
             android:icon="@drawable/ic_notification_logo"
             android:label="@string/app_name"
@@ -780,6 +797,7 @@
         <!-- The transport buttons. Reached only by this app's own PendingIntents. -->
         <receiver
             android:name=".widget.MediaWidgetActions"
+            android:enabled="false"
             android:exported="false" />
 
         <!--
@@ -814,6 +832,7 @@
         -->
         <provider
             android:name=".playback.CarArtworkProvider"
+            android:enabled="false"
             android:authorities="${applicationId}.carart"
             android:exported="true" />
 
