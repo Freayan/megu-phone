@@ -58,6 +58,7 @@ import com.megu.phone.data.SubtitleTrack
 import com.megu.phone.data.TimeRange
 import com.megu.phone.data.TvResolver
 import com.megu.phone.data.TvResult
+import com.megu.phone.data.WatchStats // MeguAnimes change
 import com.megu.phone.data.episodeList
 import com.megu.phone.discord.LiveMode
 import com.megu.phone.discord.LivePresence
@@ -145,6 +146,10 @@ class PlayerController(
 
     var released = false
         private set
+
+    // MeguAnimes change: this screen's clock for the watch recorder. Declared above the init
+    // block, whose ticker uses it at once.
+    private val watch = WatchStats.Recorder()
 
     /** Keeps the screen on while a video is playing (or loading more of it). */
     private fun keepAwake() {
@@ -243,7 +248,10 @@ class PlayerController(
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playing = isPlaying
             keepAwake()
-            if (!isPlaying) saveProgress()
+            if (!isPlaying) {
+                saveProgress()
+                watch.stopped() // MeguAnimes change: a pause or buffering is never counted
+            }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -347,6 +355,7 @@ class PlayerController(
                     ticks++
                     if (exo.isPlaying && ticks % 20 == 0) saveProgress()
                 }
+                recordWatch() // MeguAnimes change
                 delay(250)
             }
         }
@@ -517,6 +526,7 @@ class PlayerController(
         episode = ep
         dub = dubMode
         refreshEpisodes()
+        watch.newVideo() // MeguAnimes change
         loading = true
         error = null
         tvStopped = false
@@ -1218,7 +1228,29 @@ class PlayerController(
         val dur = if (exoDur > 0) exoDur else durationMs
         if (dur <= 0) return
         val pos = if (state == Player.STATE_ENDED) dur else exo.currentPosition
+        watch.checkFinished(pos, dur) // MeguAnimes change: also catches "Skip ending" to the very end
         Progress.record(animeId, a.title, a.cover, episode, dub, pos, dur, nextEpisode())
+    }
+
+    /**
+     * MeguAnimes change: one tick of the watch recorder, for both engines. Only real playback
+     * counts: ExoPlayer's isPlaying is false while paused, buffering, seeking or ended.
+     */
+    private fun recordWatch() {
+        if (released || !exo.isPlaying) {
+            watch.stopped()
+            return
+        }
+        val d = exo.duration
+        watch.sample(
+            animeId = animeId,
+            // Right after switching shows, [anime] can still be the previous one.
+            anime = anime?.takeIf { it.id == animeId },
+            episode = episode,
+            dub = dub,
+            positionMs = exo.currentPosition.coerceAtLeast(0L),
+            durationMs = if (d > 0) d else durationMs
+        )
     }
 
     fun onActivityStop() {
@@ -1230,6 +1262,9 @@ class PlayerController(
     fun release() {
         if (released) return
         saveProgress()
+        // MeguAnimes change: save the watch time. Reopening for the other engine is not an exit.
+        watch.stopped()
+        if (activity.isFinishing) WatchStats.endSitting()
         boosting = false
         released = true
         LivePresence.detach(this)

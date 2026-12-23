@@ -53,6 +53,7 @@ object Progress {
         Account.init(context)
         Sync.init(context)
         Downloads.init(context)
+        WatchStats.init(context) // MeguAnimes change: the watch recorder
     }
 
     private fun store(): SharedPreferences = prefs ?: error("Progress.init() was not called")

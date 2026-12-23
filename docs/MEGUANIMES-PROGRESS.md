@@ -13,6 +13,77 @@ Read `docs/MEGUANIMES-PLAN.md` first, then this file. Update the progress log wh
 - Latest documented UI changes: the Playback tab, shared MeguAnimes account card, Sync now and Sign out layout.
 - The older status table and open-item notes below are historical. Check the current branch, Actions run and Releases page before relying on a build number or declaring a feature verified.
 - **REQUIRES ATTENTION:** read [`docs/REQUIRES-ATTENTION.md`](REQUIRES-ATTENTION.md) before any app update, signing change or release. The release fallback uses a signing key tracked in this public repository. Inform the owner before release promotion; do not rotate or delete the key without an approved migration plan.
+## Anime Replay
+
+Four steps: (1) watch recorder, (2) Replay page at the top of Library, (3) story cards and share picture, (4) December year recap. Steps 2 to 4 read only what step 1 records.
+
+### Step 1: watch recorder (24 December 2026)
+
+- Code: `app/src/main/java/com/megu/phone/data/WatchStats.kt` (new), fed from `player/PlayerController.kt` (both engines, Current and Old, share the ticker). `Anime.studios` added, filled by both AniList field lists in `Repo.kt`. `Progress.init` calls `WatchStats.init`.
+- **Temporary:** the row "Watched this month: X min" on the MeguAnimes settings page (`MeguAnimesScreen.kt`). Step 2 removes it.
+- **Status:** not built by CI at the time of writing, not tested on a phone. The counting rules were run on a computer with stand-ins for the Android classes (that covers `WatchStats.kt` and `Models.kt`, not the player hooks).
+
+#### Read functions (all `suspend`, on `WatchStats`)
+
+| Call | Period |
+| --- | --- |
+| `thisWeek()` | Monday to today |
+| `thisMonth()` | the calendar month |
+| `thisYear()`, `year(2026)` | 1 January to 31 December |
+| `allTime()` | everything |
+| `between(from, to)` | any range, both ends included, `null` = open |
+
+They return `WatchSummary`:
+
+- `anime: List<AnimeWatch>`, most watched first: `id`, `title`, `cover`, `genres`, `studios`, `isAdult`, `subMs`, `dubMs`, `totalMs`, `episodes` (finished), `completed: LocalDate?`, `days: Map<LocalDate, AnimeDay(subMs, dubMs, episodes, ms)>`. All numbers are for the period only.
+- `days: Map<LocalDate, DayWatch(ms, episodes, hours)>`, oldest first; `hours` is 24 values.
+- `totalMs`, `subMs`, `dubMs`, `episodes`, `completed` (the completed `anime`), `hours` (24 values summed over the period).
+
+`WatchStats.version` is Compose state that goes up after each save. Read it and use it as a key, so a screen reads again:
+
+```kotlin
+val version = WatchStats.version
+val month by produceState<WatchSummary?>(null, version) { value = WatchStats.thisMonth() }
+```
+
+Ranking genres, studios, streaks and so on is left to the screen. `isAdult` is there so shared pictures can leave those shows out; the day and hour totals include them.
+
+#### Storage format
+
+One file per month in the phone's time zone: `noBackupFilesDir/anime_stats/YYYY-MM.json`. `noBackupFilesDir` keeps it out of Android's cloud backup and phone-to-phone transfer, so a reinstall or new phone starts from zero.
+
+```json
+{
+  "version": 1,
+  "month": "2026-12",
+  "anime": [
+    {
+      "id": 21,
+      "title": "...",
+      "cover": "https://...",
+      "genres": ["Action"],
+      "studios": ["MAPPA"],
+      "isAdult": false,
+      "finalEpisode": 12,
+      "completed": "2026-12-24",
+      "days": { "2026-12-24": { "subMs": 300000, "dubMs": 0, "episodes": 1 } }
+    }
+  ],
+  "hours": { "2026-12-24": [0, 0, "... 24 numbers, ms, index = hour of day ..."] }
+}
+```
+
+`completed` is absent until the show is completed. `finalEpisode` is 0 until the app has seen the show as finished airing. Sub and dub time per show are the sums of its days. Saved about every 30 s of watching, on pause, buffering, exit and when an episode finishes, by writing a `.tmp` file and renaming it over the old one. A file that cannot be parsed is renamed to `YYYY-MM.unreadable-<time>` before a new one is started.
+
+#### Counting rules as built
+
+- Time is added only while ExoPlayer's `isPlaying` is true and the position is moving (so a frozen picture adds nothing). It is wall-clock time between 250 ms ticks, at most 5 s per tick.
+- An episode finishes at 93% of a video that has really been playing, once per sitting (a sitting ends when the player is closed; switching engine does not end it). As with the app's watched tick, seeking past 93% after playing counts.
+- A show completes when the finished episode is the last one of a show AniList lists as FINISHED.
+- Mark as watched and site sync never call the recorder.
+- Empty title, cover, genres or studios never replace saved ones (offline playback).
+- Not covered: a show only ever watched offline, never streamed while the recorder existed, has no genres or studios and cannot be marked completed.
+
 ## Historical status snapshot (session 15; not a live status table)
 
 | Step (plan, section 7) | State |
@@ -220,3 +291,4 @@ Written after reading the inherited app's source pattern, which the plan said to
 - Playback tab (session 15), marked "MeguAnimes change" in `SettingsSheet.kt`: `SettingsCategory.PLAYBACK` is no longer in `MEGU_HIDDEN_CATEGORIES`; while `MeguMusic.HIDE` is on, that tab shows `MeguPlaybackGroup()` (new `app/src/main/java/com/megu/phone/ui/MeguPlaybackSettings.kt`: Prefer Dub, Maximum quality, Hold for 2x, moved as they were from the MeguAnimes page) and the inherited app's music Playback group is behind `!MeguMusic.HIDE && shows(SettingsCategory.PLAYBACK)`. The category list now shows Playback, Appearance, Performance, Language.
 - 2026-12-21, session 15: Account & integrations and the MeguAnimes page now share `MeguAccountCard`; on the MeguAnimes page, the card is followed by full-width dividers, Sync now and Sign out. Playback has moved to the Playback tab. These edits were supplied in `megu-playback-tab-and-account-card-on-3f448e6.patch` and are based on `3f448e6`.
 - 2026-12-21, release handling: the build workflow promotes a commit to the normal GitHub **Latest** release only when its commit message contains `[release-latest]`. All ordinary code pushes continue to publish pre-releases. The MeguAnimes 1.0.0 release commit is explicitly marked.
+- 2026-12-24, anime Replay step 1 (watch recorder) pushed; see "Anime Replay" above. Not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.

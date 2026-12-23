@@ -93,12 +93,14 @@ object Repo {
     private const val LIST_FIELDS =
         "id idMal title { romaji english native } coverImage { large extraLarge } bannerImage " +
             "episodes duration averageScore format seasonYear genres status " +
-            "nextAiringEpisode { episode } isAdult"
+            "nextAiringEpisode { episode } isAdult " +
+            "studios(isMain: true) { nodes { name } }" // MeguAnimes change
 
     private const val DETAIL_FIELDS =
         "id idMal title { romaji english native } coverImage { large extraLarge } bannerImage " +
             "episodes duration averageScore format seasonYear genres synonyms status " +
             "description(asHtml: false) nextAiringEpisode { episode } isAdult " +
+            "studios(isMain: true) { nodes { name } } " + // MeguAnimes change
             "relations { edges { relationType node { id type format " +
             "title { romaji english native } coverImage { large } } } }"
 
@@ -440,6 +442,15 @@ object Repo {
             for (i in 0 until genresArr.length()) genres.add(genresArr.getString(i))
         }
 
+        // MeguAnimes change: studios, for the watch statistics
+        val studios = ArrayList<String>()
+        val studioArr = o.optJSONObject("studios")?.optJSONArray("nodes")
+        if (studioArr != null) {
+            for (i in 0 until studioArr.length()) {
+                studioArr.optJSONObject(i)?.str("name")?.let { studios.add(it) }
+            }
+        }
+
         val synonyms = ArrayList<String>()
         val synArr = o.optJSONArray("synonyms")
         if (synArr != null) {
@@ -491,7 +502,8 @@ object Repo {
             titleEnglish = t?.str("english"),
             titleRomaji = romaji,
             titleNative = t?.str("native"),
-            synonyms = synonyms
+            synonyms = synonyms,
+            studios = studios // MeguAnimes change
         )
     }
 

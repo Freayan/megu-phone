@@ -22,7 +22,9 @@ data class Anime(
     val titleEnglish: String? = null,
     val titleRomaji: String? = null,
     val titleNative: String? = null,
-    val synonyms: List<String> = emptyList()
+    val synonyms: List<String> = emptyList(),
+    /** MeguAnimes change: the main animation studios, as AniList names them. */
+    val studios: List<String> = emptyList()
 )
 
 data class Related(
