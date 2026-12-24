@@ -37,6 +37,8 @@ fun MyListPage(
     onOpenAnime: (id: Int, title: String) -> Unit,
     /** Shows a Downloads row at the top (the Library tab) when set. */
     onOpenDownloads: (() -> Unit)? = null,
+    /** Shows the Replay card above everything (the Library tab) when set. */
+    onOpenReplay: (() -> Unit)? = null,
 ) {
     // Read so the page is drawn again whenever My List changes.
     val version = MyList.version
@@ -51,6 +53,9 @@ fun MyListPage(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
+        if (onOpenReplay != null) {
+            item(key = "replay") { AnimeReplayEntry(onClick = onOpenReplay) }
+        }
         if (onOpenDownloads != null) {
             item(key = "downloads") { DownloadsEntry(onClick = onOpenDownloads) }
         }

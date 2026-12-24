@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -19,7 +18,6 @@ import com.megu.phone.data.MyList
 import com.megu.phone.data.Progress
 import com.megu.phone.data.Sync
 import com.megu.phone.data.SyncPhase
-import com.megu.phone.data.WatchStats
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.screens.DestructiveRow
 import com.music.bitchord.ui.screens.RowDivider
@@ -50,9 +48,6 @@ fun MeguAnimesScreen(
     val signedIn = Account.isLinked
     val sync = Sync.state
     val scope = rememberCoroutineScope()
-    // MeguAnimes change (temporary): shows that the watch recorder is counting.
-    val watchVersion = WatchStats.version
-    val monthMs by produceState(0L, watchVersion) { value = WatchStats.thisMonth().totalMs }
 
     Column(
         modifier = Modifier
@@ -114,9 +109,6 @@ fun MeguAnimesScreen(
                 title = "Continue watching",
                 value = watching.size.toString(),
             )
-            // MeguAnimes change (temporary): for the owner's test, until the Replay page exists.
-            RowDivider()
-            SettingsRow(title = "Watched this month: ${(monthMs + 30_000) / 60_000} min")
         }
 
         SettingsGroup(

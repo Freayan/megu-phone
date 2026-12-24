@@ -79,6 +79,7 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import com.megu.phone.MeguMusic // MeguAnimes change
 import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
+import com.megu.phone.ui.AnimeReplayPage // MeguAnimes change
 import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.megu.phone.ui.MeguAnimesScreen // MeguAnimes change
@@ -1424,6 +1425,16 @@ private fun BitChordApp(
         derivedStateOf {
             replayListState.firstVisibleItemIndex > 0 ||
                 replayListState.firstVisibleItemScrollOffset > 24
+        }
+    }
+
+    // MeguAnimes change: the same for the anime Replay.
+    val animeReplayEntryId = navigator.entries.lastOrNull { it.route == AppRoute.AnimeReplay }?.id
+    val animeReplayListState = remember(animeReplayEntryId) { LazyListState() }
+    val animeReplayScrolled by remember(animeReplayListState) {
+        derivedStateOf {
+            animeReplayListState.firstVisibleItemIndex > 0 ||
+                animeReplayListState.firstVisibleItemScrollOffset > 24
         }
     }
 
@@ -3271,6 +3282,13 @@ private fun BitChordApp(
                                     contentPadding = listPadding,
                                     onDone = { navigator.pop() },
                                 )
+                            } else if (pageRoute == AppRoute.AnimeReplay) {
+                                // MeguAnimes change: the anime Replay.
+                                AnimeReplayPage(
+                                    contentPadding = listPadding,
+                                    listState = animeReplayListState,
+                                    onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+                                )
                             } else if (pageRoute == AppRoute.MeguDownloads) {
                                 // MeguAnimes change: the downloaded and downloading episodes.
                                 MeguDownloadsPage(
@@ -4117,6 +4135,7 @@ private fun BitChordApp(
                                         contentPadding = listPadding,
                                         onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
                                         onOpenDownloads = { navigator.push(AppRoute.MeguDownloads) }, // MeguAnimes change
+                                        onOpenReplay = { navigator.push(AppRoute.AnimeReplay) }, // MeguAnimes change
                                     )
                                 } else LibraryScreen(
                                     signedIn = signedIn,
@@ -4252,6 +4271,7 @@ private fun BitChordApp(
                             is AppRoute.MeguList -> "My List" // MeguAnimes change
                             AppRoute.MeguSignIn -> "Sign in" // MeguAnimes change
                             AppRoute.MeguDownloads -> "Downloads" // MeguAnimes change
+                            AppRoute.AnimeReplay -> "Replay" // MeguAnimes change
                             AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                             AppRoute.Sources -> stringResource(R.string.sources)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)
@@ -4287,6 +4307,7 @@ private fun BitChordApp(
                                 // The page leads with its own large "Replay", so the bar
                                 // stays out of the way until that has been scrolled off.
                                 route == AppRoute.Replay -> replayScrolled
+                                route == AppRoute.AnimeReplay -> animeReplayScrolled // MeguAnimes change
                                 route != null -> true
                                 detail != null && detailActiveShelf != null -> true
                                 detail != null -> detailScrolled

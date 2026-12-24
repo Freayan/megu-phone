@@ -20,8 +20,8 @@ Four steps: (1) watch recorder, (2) Replay page at the top of Library, (3) story
 ### Step 1: watch recorder (24 December 2026)
 
 - Code: `app/src/main/java/com/megu/phone/data/WatchStats.kt` (new), fed from `player/PlayerController.kt` (both engines, Current and Old, share the ticker). `Anime.studios` added, filled by both AniList field lists in `Repo.kt`. `Progress.init` calls `WatchStats.init`.
-- **Temporary:** the row "Watched this month: X min" on the MeguAnimes settings page (`MeguAnimesScreen.kt`). Step 2 removes it.
-- **Status:** not built by CI at the time of writing, not tested on a phone. The counting rules were run on a computer with stand-ins for the Android classes (that covers `WatchStats.kt` and `Models.kt`, not the player hooks).
+- The temporary row "Watched this month: X min" on the MeguAnimes settings page was removed by step 2; the Replay card on Library shows the same number.
+- **Status:** built green by CI as `82e2b8a` (tag `MeguPhone-modern-47`), no phone test recorded. The counting rules were run on a computer with stand-ins for the Android classes (that covers `WatchStats.kt` and `Models.kt`, not the player hooks).
 
 #### Read functions (all `suspend`, on `WatchStats`)
 
@@ -83,6 +83,17 @@ One file per month in the phone's time zone: `noBackupFilesDir/anime_stats/YYYY-
 - Mark as watched and site sync never call the recorder.
 - Empty title, cover, genres or studios never replace saved ones (offline playback).
 - Not covered: a show only ever watched offline, never streamed while the recorder existed, has no genres or studios and cannot be marked completed.
+
+### Step 2: Replay page (24 December 2026)
+
+- New: `megu/phone/ui/AnimeReplayPage.kt` (the page, `AnimeReplayPage`, and the Library card, `AnimeReplayEntry`) and `megu/phone/data/ReplayNumbers.kt` (charts and habits worked out from a `WatchSummary`, plain Kotlin).
+- Changed, marked "MeguAnimes change": `AppNavigator.kt` (`AppRoute.AnimeReplay`), `MainActivity.kt` (page branch, title, list state so the bar title shows only after scrolling), `MyListPage.kt` (`onOpenReplay`, set only for the Library tab), `MeguAnimesScreen.kt` (temporary row removed).
+- **Library card:** above Downloads. This month's time and the most watched show over its cover. Always shown, also with nothing watched.
+- **Page:** modelled on the music `ReplayScreen`. Week / Month / Year / Lifetime (opens on Month), headline cards (time, top anime, genre, studio; a tap scrolls to that part), top five anime (tap opens the show), genres and studios, shows completed in the period, and habits (shows, episodes, days, sub/dub share, peak hour, biggest day, longest run of days).
+- **18+ shows:** counted and listed inside the page. Never named or pictured on the Library card, and not used for the page's background or the time, genre and studio card pictures. Step 3 should leave them out of anything shared.
+- **For steps 3 and 4:** reuse `topGenres()`, `topStudios()`, `peakHour`, `busiestDay`, `daysWatched`, `longestStreak`, `subPercent`. A show with several genres or studios counts its whole time for each.
+- There is no share button yet (step 3). The text is English only, like the other MeguAnimes screens.
+- **Status:** not built by CI at the time of writing, not tested on a phone. `ReplayNumbers.kt` was run on a computer; the screens have not been compiled.
 
 ## Historical status snapshot (session 15; not a live status table)
 
@@ -292,3 +303,4 @@ Written after reading the inherited app's source pattern, which the plan said to
 - 2026-12-21, session 15: Account & integrations and the MeguAnimes page now share `MeguAccountCard`; on the MeguAnimes page, the card is followed by full-width dividers, Sync now and Sign out. Playback has moved to the Playback tab. These edits were supplied in `megu-playback-tab-and-account-card-on-3f448e6.patch` and are based on `3f448e6`.
 - 2026-12-21, release handling: the build workflow promotes a commit to the normal GitHub **Latest** release only when its commit message contains `[release-latest]`. All ordinary code pushes continue to publish pre-releases. The MeguAnimes 1.0.0 release commit is explicitly marked.
 - 2026-12-24, anime Replay step 1 (watch recorder) pushed; see "Anime Replay" above. Not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
+- 2026-12-24, anime Replay step 2 (Replay page and Library card) pushed; see "Anime Replay" above. Step 1 had built green (`MeguPhone-modern-47`). Step 2 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
