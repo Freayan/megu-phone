@@ -374,7 +374,7 @@ private fun AnimeStories(
 
 /** The cross, the progress bars and the two names, which stay put while the cards slide. */
 @Composable
-private fun StoryTop(title: String, count: Int, current: Int, progress: Float, onClose: () -> Unit) {
+internal fun StoryTop(title: String, count: Int, current: Int, progress: Float, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
             Icon(
@@ -505,7 +505,7 @@ private fun Headline(parts: List<HeadlineRun>) {
 // ── Card bodies ─────────────────────────────────────────────────────────────
 
 @Composable
-private fun StoryPoster(cover: String?, title: String, width: Int, height: Int) {
+internal fun StoryPoster(cover: String?, title: String, width: Int, height: Int) {
     val shape = RoundedCornerShape(6.dp)
     if (cover.isNullOrEmpty()) {
         InitialTile(title, width.dp, shape)
@@ -604,7 +604,7 @@ private fun ColumnScope.TopShows(shows: List<AnimeWatch>) {
 }
 
 @Composable
-private fun CardRow(rank: Int, title: String, figure: String, art: @Composable () -> Unit) {
+internal fun CardRow(rank: Int, title: String, figure: String, art: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -738,7 +738,7 @@ private fun ColumnScope.Recap(lines: List<Pair<String, String>>) {
 
 /** The picture, then Save and Share. [page] is the card being sent, or null for the whole Replay. */
 @Composable
-private fun AnimeShareSheet(
+internal fun AnimeShareSheet(
     summary: WatchSummary,
     period: ReplayPeriod,
     page: AnimeStoryPage?,

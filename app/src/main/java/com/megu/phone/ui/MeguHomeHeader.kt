@@ -1,10 +1,12 @@
 package com.megu.phone.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,28 +37,32 @@ fun MeguHomeHeader(modifier: Modifier = Modifier) {
     val rowHeight = with(LocalDensity.current) {
         (MaterialTheme.typography.displayLarge.fontSize * 0.9f).toDp()
     }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(rowHeight),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.megu_logo),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.height(44.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = "MeguAnimes",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
-            ),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    Column(modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(rowHeight),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.megu_logo),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.height(44.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "MeguAnimes",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // MeguAnimes change: in December, the way into the year recap.
+        AnimeYearButton(Modifier.padding(top = 10.dp))
     }
 }

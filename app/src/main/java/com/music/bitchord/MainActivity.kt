@@ -84,6 +84,8 @@ import com.megu.phone.ui.AnimeMenuHost // MeguAnimes change
 import com.megu.phone.ui.AnimeReplayOverlay // MeguAnimes change
 import com.megu.phone.ui.AnimeReplayPage // MeguAnimes change
 import com.megu.phone.ui.AnimeReplayShow // MeguAnimes change
+import com.megu.phone.ui.AnimeYear // MeguAnimes change
+import com.megu.phone.ui.AnimeYearOverlay // MeguAnimes change
 import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.megu.phone.ui.MeguAnimesScreen // MeguAnimes change
@@ -931,7 +933,7 @@ private fun BitChordApp(
 
     SystemBarIcons(
         dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible &&
-            animeReplayShow?.shareAll != false, // MeguAnimes change: the anime story cards are dark too
+            animeReplayShow?.shareAll != false && !AnimeYear.isOpen, // MeguAnimes change: the anime story cards are dark too
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
@@ -5438,6 +5440,8 @@ private fun BitChordApp(
         animeReplayShow?.let { show ->
             AnimeReplayOverlay(show = show, onClose = { animeReplayShow = null })
         }
+        // MeguAnimes change: the December year recap, over the window the same way.
+        AnimeYearOverlay()
 
         // ---- Replay year story ----
         // Mounted over the window like the Replay story, for the same reason.

@@ -105,6 +105,16 @@ One file per month in the phone's time zone: `noBackupFilesDir/anime_stats/YYYY-
 - **For step 4:** reuse `AnimeStoryPage`, `withoutAdult()`, the overlay and `renderAnimeReplayPoster`; `ReplayPeriod.THIS_YEAR` already works with all of them.
 - **Status:** built green by CI as `53a10a1` (tag `MeguPhone-modern-49`), no phone test recorded. `ReplayStory.kt` was also run on a computer.
 
+### Step 4: December year recap (25 December 2026)
+
+- New: `megu/phone/data/YearRecap.kt` (which cards there are, month totals, plain Kotlin) and `megu/phone/ui/AnimeYearStories.kt` (`AnimeYear`, `AnimeYearButton`, `AnimeYearOverlay`, the cards).
+- Changed: `MeguHomeHeader.kt` (the button under the name), `MainActivity.kt` (hosts the overlay, status bar icons), `AnimeReplayStories.kt` (`StoryTop`, `StoryPoster`, `CardRow`, `AnimeShareSheet` made internal). The first and last are marked "MeguAnimes change" where edited.
+- **When it shows:** December only (same rule as the music year story), and only when this year has non-18+ watching. It disappears on 1 January.
+- **Cards:** opener, time, busiest day, watch clock, genre, studio, number-one reveal, top five, months (needs two months), completed, summary. 12 s each; tap left or right, hold to pause. Animated with `ReplayYearMotion.kt`.
+- **Sharing:** each card's share button opens the step 3 sheet with the nearest Replay picture (`AnimeYearCard.share`), so the picture is not a copy of the animated card.
+- **No soundtrack**, unlike the music year story.
+- **Status:** not built by CI at the time of writing, not tested on a phone. `YearRecap.kt` was run on a computer; the screens have not been compiled.
+
 ## Anime hold menu (25 December 2026)
 
 The owner asked for the lift-and-menu effect of holding a music card on anime cards too.
@@ -113,7 +123,7 @@ The owner asked for the lift-and-menu effect of holding a music card on anime ca
 - Changed, marked "MeguAnimes change": `MainActivity.kt` (anime cards open it; hosts the menu). Rows that now respond to a hold: `AnimeSearchPage.kt`, `MyListPage.kt`, `AnimeReplayPage.kt` (top anime, completed), `AnimeDetailPage.kt` (related).
 - **Menu:** Resume or Play episode, Add to My List (or change status, or remove), Download that one episode, Open anime, Share (title and AniList link), and, for a show in Continue watching, Remove from Continue watching (two taps; uses `Progress.removeEntry`, so it also deletes the show from the site history when signed in).
 - **Left out:** Shuffle, Play next and Add to queue have no anime meaning here. There is no "download all" (it would start a request for every episode at once).
-- **Status:** the menu built green as `e8c7118` (tag `MeguPhone-modern-50`). The remove row was added after that and was not built at the time of writing. No phone test recorded.
+- **Status:** the menu built green as `e8c7118` (tag `MeguPhone-modern-50`). The remove row, added after that, built green as `196f639` (tag `MeguPhone-modern-51`). No phone test recorded.
 
 ## Historical status snapshot (session 15; not a live status table)
 
@@ -327,3 +337,4 @@ Written after reading the inherited app's source pattern, which the plan said to
 - 2026-12-25, anime Replay step 3 (story cards and share picture) pushed; see "Anime Replay" above. Step 2 had built green (`MeguPhone-modern-48`). Step 3 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-25, anime hold menu pushed; see "Anime hold menu" above. Step 3 had built green (`MeguPhone-modern-49`). The menu was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-25, "Remove from Continue watching" added to the anime hold menu. The menu had built green (`MeguPhone-modern-50`); this change was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
+- 2026-12-25, anime Replay step 4 (December year recap) pushed; see "Step 4" under "Anime Replay". All four steps are now written. Step 4 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
