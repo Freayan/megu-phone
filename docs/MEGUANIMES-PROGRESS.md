@@ -89,11 +89,21 @@ One file per month in the phone's time zone: `noBackupFilesDir/anime_stats/YYYY-
 - New: `megu/phone/ui/AnimeReplayPage.kt` (the page, `AnimeReplayPage`, and the Library card, `AnimeReplayEntry`) and `megu/phone/data/ReplayNumbers.kt` (charts and habits worked out from a `WatchSummary`, plain Kotlin).
 - Changed, marked "MeguAnimes change": `AppNavigator.kt` (`AppRoute.AnimeReplay`), `MainActivity.kt` (page branch, title, list state so the bar title shows only after scrolling), `MyListPage.kt` (`onOpenReplay`, set only for the Library tab), `MeguAnimesScreen.kt` (temporary row removed).
 - **Library card:** above Downloads. This month's time and the most watched show over its cover. Always shown, also with nothing watched.
-- **Page:** modelled on the music `ReplayScreen`. Week / Month / Year / Lifetime (opens on Month), headline cards (time, top anime, genre, studio; a tap scrolls to that part), top five anime (tap opens the show), genres and studios, shows completed in the period, and habits (shows, episodes, days, sub/dub share, peak hour, biggest day, longest run of days).
+- **Page:** modelled on the music `ReplayScreen`. Week / Month / Year / Lifetime (opens on Month), headline cards (time, top anime, genre, studio; since step 3 a tap opens that story card), top five anime (tap opens the show), genres and studios, shows completed in the period, and habits (shows, episodes, days, sub/dub share, peak hour, biggest day, longest run of days).
 - **18+ shows:** counted and listed inside the page. Never named or pictured on the Library card, and not used for the page's background or the time, genre and studio card pictures. Step 3 should leave them out of anything shared.
 - **For steps 3 and 4:** reuse `topGenres()`, `topStudios()`, `peakHour`, `busiestDay`, `daysWatched`, `longestStreak`, `subPercent`. A show with several genres or studios counts its whole time for each.
-- There is no share button yet (step 3). The text is English only, like the other MeguAnimes screens.
-- **Status:** not built by CI at the time of writing, not tested on a phone. `ReplayNumbers.kt` was run on a computer; the screens have not been compiled.
+- The text is English only, like the other MeguAnimes screens.
+- **Status:** built green by CI as `545ba04` (tag `MeguPhone-modern-48`), no phone test recorded. `ReplayNumbers.kt` was also run on a computer.
+
+### Step 3: story cards and share picture (24-25 December 2026)
+
+- New: `megu/phone/data/ReplayStory.kt` (which cards there are and what is left out, plain Kotlin), `megu/phone/ui/AnimeReplayStories.kt` (`AnimeReplayShow`, `AnimeReplayOverlay`, the cards and the share sheet) and `megu/phone/ui/AnimeReplayPoster.kt` (the 1080 by 1920 picture and saving it to `Pictures/MeguAnimes`).
+- Changed, marked "MeguAnimes change": `MainActivity.kt` (hosts the overlay, status bar icons), `Downloads.kt` (see below). `AnimeReplayPage.kt` gained "Play your Replay" and "Share my Replay" rows.
+- **Cards:** intro, time, top anime, genres, studios, completed, habits, summary. A card with nothing to show is skipped. Built on the music Replay's story frame, progress bars and share buttons.
+- **18+ shows:** story cards and pictures are drawn from `WatchSummary.withoutAdult()`, which removes those shows and their time and episodes from the totals and days. The hour-of-day totals are not stored per show, so "watch most around" still includes them. Totals on a card can therefore be lower than on the page. With only 18+ shows watched there are no Play or Share rows, and tapping a headline card does nothing.
+- **Downloads:** the download record now keeps `isAdult`, so an 18+ show watched offline is still recognised. Downloads made before this change do not have it.
+- **For step 4:** reuse `AnimeStoryPage`, `withoutAdult()`, the overlay and `renderAnimeReplayPoster`; `ReplayPeriod.THIS_YEAR` already works with all of them.
+- **Status:** not built by CI at the time of writing, not tested on a phone. `ReplayStory.kt` was run on a computer; the screens and the picture drawing have not been compiled.
 
 ## Historical status snapshot (session 15; not a live status table)
 
@@ -304,3 +314,4 @@ Written after reading the inherited app's source pattern, which the plan said to
 - 2026-12-21, release handling: the build workflow promotes a commit to the normal GitHub **Latest** release only when its commit message contains `[release-latest]`. All ordinary code pushes continue to publish pre-releases. The MeguAnimes 1.0.0 release commit is explicitly marked.
 - 2026-12-24, anime Replay step 1 (watch recorder) pushed; see "Anime Replay" above. Not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-24, anime Replay step 2 (Replay page and Library card) pushed; see "Anime Replay" above. Step 1 had built green (`MeguPhone-modern-47`). Step 2 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
+- 2026-12-25, anime Replay step 3 (story cards and share picture) pushed; see "Anime Replay" above. Step 2 had built green (`MeguPhone-modern-48`). Step 3 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.

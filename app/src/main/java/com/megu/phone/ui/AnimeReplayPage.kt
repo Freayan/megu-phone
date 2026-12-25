@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.megu.phone.data.AnimeStoryPage
 import com.megu.phone.data.AnimeWatch
 import com.megu.phone.data.ReplayRank
 import com.megu.phone.data.WatchStats
@@ -62,6 +65,7 @@ import com.megu.phone.data.peakHour
 import com.megu.phone.data.subPercent
 import com.megu.phone.data.topGenres
 import com.megu.phone.data.topStudios
+import com.megu.phone.data.withoutAdult
 import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.thumbnailBorder
@@ -74,7 +78,6 @@ import com.music.bitchord.ui.replay.formatHour
 import com.music.bitchord.ui.replay.formatListening
 import com.music.bitchord.ui.replay.localizedTab
 import com.music.bitchord.ui.theme.AccentRed
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -82,8 +85,9 @@ import java.util.Locale
 /*
  * MeguAnimes change: the anime Replay. The anime version of the music Replay (ReplayScreen), laid
  * out the same way: the page washed in the top cover's colours, a large heading with the four
- * periods, a row of headline cards, top-five charts and the habits underneath. It only reads
- * [WatchStats]. New file; no BitChord file is changed by it.
+ * periods, a row of headline cards, top-five charts and the habits underneath. A headline card
+ * opens the story (AnimeReplayStories). It only reads [WatchStats]. New file; no BitChord file is
+ * changed by it.
  */
 
 /** How far down each chart goes, as on the music Replay. */
@@ -94,7 +98,7 @@ private val lastRead = HashMap<ReplayPeriod, WatchSummary>()
 
 /** What was watched in [period]; null until it has been read. Read again after every save. */
 @Composable
-private fun rememberWatch(period: ReplayPeriod): WatchSummary? {
+internal fun rememberWatch(period: ReplayPeriod): WatchSummary? {
     val version = WatchStats.version
     val read by produceState<Pair<ReplayPeriod, WatchSummary>?>(null, period, version) {
         val summary = when (period) {
@@ -110,9 +114,9 @@ private fun rememberWatch(period: ReplayPeriod): WatchSummary? {
 }
 
 /** Rounded to the nearest minute, so five minutes of playing does not read as four. */
-private fun time(context: Context, ms: Long): String = formatListening(context, ms + 30_000)
+internal fun watchTime(context: Context, ms: Long): String = formatListening(context, ms + 30_000)
 
-private fun count(number: Int, word: String): String =
+internal fun countOf(number: Int, word: String): String =
     if (number == 1) "1 $word" else "$number ${word}s"
 
 // ── The entry on Library ────────────────────────────────────────────────────
@@ -169,7 +173,7 @@ fun AnimeReplayEntry(onClick: () -> Unit) {
                     text = when {
                         summary == null -> ""
                         summary.isEmpty -> "Nothing watched yet this month"
-                        else -> "${time(context, summary.totalMs)} watched this month"
+                        else -> "${watchTime(context, summary.totalMs)} watched this month"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.85f),
@@ -197,13 +201,13 @@ fun AnimeReplayEntry(onClick: () -> Unit) {
 
 // ── The page ────────────────────────────────────────────────────────────────
 
-/** One headline card. [section] is the part of the page a tap scrolls to. */
+/** One headline card. [card] is the story card a tap opens. */
 private data class Hero(
     val label: String,
     val value: String,
     val detail: String,
     val cover: String?,
-    val section: String,
+    val card: AnimeStoryPage,
 )
 
 private fun heroes(
@@ -219,23 +223,23 @@ private fun heroes(
         add(
             Hero(
                 "TIME WATCHED",
-                time(context, summary.totalMs),
-                "${count(summary.anime.size, "show")} · ${count(summary.episodes, "episode")}",
+                watchTime(context, summary.totalMs),
+                "${countOf(summary.anime.size, "show")} · ${countOf(summary.episodes, "episode")}",
                 cover { true },
-                "habits",
+                AnimeStoryPage.TIME,
             ),
         )
         summary.anime.firstOrNull()?.let {
-            add(Hero("TOP ANIME", it.title, "${time(context, it.totalMs)} watched", it.cover, "anime"))
+            add(Hero("TOP ANIME", it.title, "${watchTime(context, it.totalMs)} watched", it.cover, AnimeStoryPage.TOP_ANIME))
         }
         genres.firstOrNull()?.let { genre ->
             add(
                 Hero(
                     "TOP GENRE",
                     genre.name,
-                    "${time(context, genre.ms)} · ${count(genre.shows, "show")}",
+                    "${watchTime(context, genre.ms)} · ${countOf(genre.shows, "show")}",
                     cover { genre.name in it.genres },
-                    "genres",
+                    AnimeStoryPage.GENRES,
                 ),
             )
         }
@@ -244,9 +248,9 @@ private fun heroes(
                 Hero(
                     "TOP STUDIO",
                     studio.name,
-                    "${time(context, studio.ms)} · ${count(studio.shows, "show")}",
+                    "${watchTime(context, studio.ms)} · ${countOf(studio.shows, "show")}",
                     cover { studio.name in it.studios },
-                    "studios",
+                    AnimeStoryPage.STUDIOS,
                 ),
             )
         }
@@ -260,15 +264,19 @@ fun AnimeReplayPage(
     /** Held by the caller, which shows the title in the top bar once the heading is scrolled off. */
     listState: LazyListState,
     onOpenAnime: (id: Int, title: String) -> Unit,
+    /** Opens the story cards or the share sheet over the window. */
+    onShow: (AnimeReplayShow) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var period by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_MONTH) }
     val summary = rememberWatch(period)
     val genres = remember(summary) { summary?.topGenres().orEmpty().take(CHART_LENGTH) }
     val studios = remember(summary) { summary?.topStudios().orEmpty().take(CHART_LENGTH) }
 
-    // What is on the page, in order, so a headline card can find its section.
+    // Story cards and pictures leave 18+ shows out, so there may be nothing to put on them.
+    val canShare = remember(summary) { summary != null && !summary.withoutAdult().isEmpty }
+
+    // What is on the page, in order.
     val sections = buildList {
         add("heading")
         when {
@@ -276,11 +284,13 @@ fun AnimeReplayPage(
             summary.isEmpty -> add("empty")
             else -> {
                 add("cards")
+                if (canShare) add("play")
                 add("anime")
                 if (genres.isNotEmpty()) add("genres")
                 if (studios.isNotEmpty()) add("studios")
                 if (summary.completed.isNotEmpty()) add("completed")
                 add("habits")
+                if (canShare) add("share")
             }
         }
     }
@@ -330,9 +340,14 @@ fun AnimeReplayPage(
                 }
                 val data = summary ?: return@items
                 when (section) {
-                    "cards" -> HeroRow(heroes(context, data, genres, studios)) { target ->
-                        val index = sections.indexOf(target)
-                        if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+                    "cards" -> HeroRow(heroes(context, data, genres, studios)) { card ->
+                        if (canShare) onShow(AnimeReplayShow(period, card))
+                    }
+                    "play" -> ActionRow(BitChordIcons.Play, "Play your Replay", ink) {
+                        onShow(AnimeReplayShow(period))
+                    }
+                    "share" -> ActionRow(Icons.Rounded.IosShare, "Share my Replay", ink) {
+                        onShow(AnimeReplayShow(period, shareAll = true))
                     }
                     "anime" -> AnimeChart(data.anime.take(CHART_LENGTH), ink, onOpenAnime)
                     "genres" -> NameChart("Top genres", genres, ink)
@@ -347,7 +362,7 @@ fun AnimeReplayPage(
 
 // ── Heading ─────────────────────────────────────────────────────────────────
 
-private fun periodLabel(period: ReplayPeriod): String = when (period) {
+internal fun periodLabel(period: ReplayPeriod): String = when (period) {
     ReplayPeriod.THIS_WEEK -> "This week"
     ReplayPeriod.THIS_MONTH -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH).format(LocalDate.now())
     ReplayPeriod.THIS_YEAR -> LocalDate.now().year.toString()
@@ -448,7 +463,7 @@ private fun Empty(period: ReplayPeriod, ink: Color) {
 // ── Headline cards ──────────────────────────────────────────────────────────
 
 @Composable
-private fun HeroRow(cards: List<Hero>, onClick: (section: String) -> Unit) {
+private fun HeroRow(cards: List<Hero>, onClick: (AnimeStoryPage) -> Unit) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -461,7 +476,7 @@ private fun HeroRow(cards: List<Hero>, onClick: (section: String) -> Unit) {
                     .aspectRatio(1.586f)
                     .clip(RoundedCornerShape(20.dp))
                     .background(Brush.linearGradient(listOf(AccentRed, Color(0xFF5B2A86))))
-                    .clickable { onClick(card.section) },
+                    .clickable { onClick(card.card) },
             ) {
                 if (!card.cover.isNullOrEmpty()) {
                     AsyncImage(
@@ -507,6 +522,37 @@ private fun HeroRow(cards: List<Hero>, onClick: (section: String) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** Play it or send it: the two rows at either end of the page, as on the music Replay. */
+@Composable
+private fun ActionRow(icon: ImageVector, label: String, ink: Color, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .padding(horizontal = PAGE_GUTTER + 4.dp)
+            .padding(bottom = 18.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(ink.copy(alpha = 0.12f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            color = ink,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = BitChordIcons.ChevronRight,
+            contentDescription = null,
+            tint = ink.copy(alpha = 0.5f),
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 
@@ -602,8 +648,8 @@ private fun AnimeChart(shows: List<AnimeWatch>, ink: Color, onOpenAnime: (id: In
                 rank = index + 1,
                 title = show.title,
                 detail = listOfNotNull(
-                    time(context, show.totalMs),
-                    show.episodes.takeIf { it > 0 }?.let { count(it, "episode") },
+                    watchTime(context, show.totalMs),
+                    show.episodes.takeIf { it > 0 }?.let { countOf(it, "episode") },
                 ).joinToString(" · "),
                 ink = ink,
                 onClick = { onOpenAnime(show.id, show.title) },
@@ -621,7 +667,7 @@ private fun NameChart(title: String, ranks: List<ReplayRank>, ink: Color) {
             ChartRow(
                 rank = index + 1,
                 title = line.name,
-                detail = "${time(context, line.ms)} · ${count(line.shows, "show")}",
+                detail = "${watchTime(context, line.ms)} · ${countOf(line.shows, "show")}",
                 ink = ink,
             ) { InitialTile(line.name, 40.dp, RoundedCornerShape(6.dp)) }
         }
@@ -669,7 +715,7 @@ private fun Habits(summary: WatchSummary, ink: Color) {
         summary.subPercent?.let { add("Sub $it% · Dub ${100 - it}%") }
         summary.peakHour?.let { add("You watch most around ${formatHour(context, it)}.") }
         summary.busiestDay?.let { (day, ms) ->
-            add("Biggest day: ${formatDay(context, day.toString())}, ${time(context, ms)}.")
+            add("Biggest day: ${formatDay(context, day.toString())}, ${watchTime(context, ms)}.")
         }
         summary.longestStreak.takeIf { it > 1 }?.let { add("Longest run: $it days in a row.") }
     }

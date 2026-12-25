@@ -79,7 +79,9 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import com.megu.phone.MeguMusic // MeguAnimes change
 import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
+import com.megu.phone.ui.AnimeReplayOverlay // MeguAnimes change
 import com.megu.phone.ui.AnimeReplayPage // MeguAnimes change
+import com.megu.phone.ui.AnimeReplayShow // MeguAnimes change
 import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.megu.phone.ui.MeguAnimesScreen // MeguAnimes change
@@ -711,6 +713,8 @@ private fun BitChordApp(
     var showReplayShare by rememberSaveable { mutableStateOf(false) }
     /** Which story card the share sheet is for, or null for the whole Replay. */
     var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
+    // MeguAnimes change: the anime Replay's story cards or share sheet, when one is up.
+    var animeReplayShow by rememberSaveable { mutableStateOf<AnimeReplayShow?>(null) }
     // The Replay year story, opened from its button on Home, and the card of it
     // the share sheet is up for. Apart from the ordinary Replay's, because the
     // year story is drawn from a calendar year rather than the page's period.
@@ -924,7 +928,8 @@ private fun BitChordApp(
     }
 
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
+        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible &&
+            animeReplayShow?.shareAll != false, // MeguAnimes change: the anime story cards are dark too
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
@@ -3288,6 +3293,7 @@ private fun BitChordApp(
                                     contentPadding = listPadding,
                                     listState = animeReplayListState,
                                     onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+                                    onShow = { animeReplayShow = it },
                                 )
                             } else if (pageRoute == AppRoute.MeguDownloads) {
                                 // MeguAnimes change: the downloaded and downloading episodes.
@@ -5419,6 +5425,11 @@ private fun BitChordApp(
                     )
                 }
             }
+        }
+
+        // MeguAnimes change: the anime Replay's story cards and share sheet, over the window.
+        animeReplayShow?.let { show ->
+            AnimeReplayOverlay(show = show, onClose = { animeReplayShow = null })
         }
 
         // ---- Replay year story ----

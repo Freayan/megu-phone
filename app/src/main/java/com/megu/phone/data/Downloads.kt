@@ -149,6 +149,9 @@ object Downloads {
         val thumbUrl: String?,
         val createdAt: Long
     ) {
+        /** MeguAnimes change: kept so that watching offline still knows the show is 18+. */
+        var isAdult: Boolean = false
+
         var thumbFile: String? = null
         var streamUrl: String? = null
         var mime: String? = null
@@ -176,6 +179,7 @@ object Downloads {
                 .put("episodeTitle", episodeTitle)
                 .put("thumbUrl", thumbUrl)
                 .put("createdAt", createdAt)
+                .put("isAdult", isAdult) // MeguAnimes change
                 .put("thumbFile", thumbFile)
                 .put("streamUrl", streamUrl)
                 .put("mime", mime)
@@ -228,6 +232,7 @@ object Downloads {
             createdAt = o.optLong("createdAt", 0L)
         )
         if (m.animeId == 0 || m.episode == 0) return null
+        m.isAdult = o.optBoolean("isAdult", false) // MeguAnimes change
         m.thumbFile = o.str("thumbFile")
         m.streamUrl = o.str("streamUrl")
         m.mime = o.str("mime")
@@ -610,7 +615,7 @@ object Downloads {
             description = "",
             status = null,
             nextEpisode = null,
-            isAdult = false
+            isAdult = metas.values.any { it.animeId == animeId && it.isAdult } // MeguAnimes change
         )
     }
 
@@ -653,6 +658,7 @@ object Downloads {
             thumbUrl = info?.image ?: anime.cover,
             createdAt = System.currentTimeMillis()
         )
+        m.isAdult = anime.isAdult // MeguAnimes change
         metas[key] = m
         launchPrepare(m)
     }
