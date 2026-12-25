@@ -128,6 +128,7 @@ private fun AnimeActions(show: AnimeMenuTarget, onOpen: () -> Unit, askNotificat
     val listVersion = MyList.version
     val status = remember(listVersion, show.id) { MyList.statusOf(show.id) }
     var choosing by remember(show.id) { mutableStateOf(false) }
+    var removing by remember(show.id) { mutableStateOf(false) }
 
     val downloadsVersion = Downloads.version
     val download = remember(downloadsVersion, show.id, episode, dub) {
@@ -211,6 +212,21 @@ private fun AnimeActions(show: AnimeMenuTarget, onOpen: () -> Unit, askNotificat
                     .putExtra(Intent.EXTRA_TEXT, "${show.title}\nhttps://anilist.co/anime/${show.id}")
                 context.startActivity(Intent.createChooser(send, "Share anime"))
                 AnimeMenu.close()
+            }
+
+            if (watching != null) {
+                // Two taps: it also takes the show out of the history on meguanime.com.
+                ActionRow(
+                    icon = SfIcons.Trash,
+                    label = if (removing) "Tap again to remove" else "Remove from Continue watching",
+                ) {
+                    if (removing) {
+                        Progress.removeEntry(show.id)
+                        AnimeMenu.close()
+                    } else {
+                        removing = true
+                    }
+                }
             }
         }
     }

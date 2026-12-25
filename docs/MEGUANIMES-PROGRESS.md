@@ -111,9 +111,9 @@ The owner asked for the lift-and-menu effect of holding a music card on anime ca
 
 - New: `megu/phone/ui/AnimeActionsMenu.kt` (`AnimeMenu`, `AnimeMenuHost`), built on the app's own `HeldContextMenu`.
 - Changed, marked "MeguAnimes change": `MainActivity.kt` (anime cards open it; hosts the menu). Rows that now respond to a hold: `AnimeSearchPage.kt`, `MyListPage.kt`, `AnimeReplayPage.kt` (top anime, completed), `AnimeDetailPage.kt` (related).
-- **Menu:** Resume or Play episode, Add to My List (or change status, or remove), Download that one episode, Open anime, Share (title and AniList link).
-- **Left out:** Shuffle, Play next and Add to queue have no anime meaning here. There is no "download all" (it would start a request for every episode at once) and no "remove from Continue watching" (it also deletes site history).
-- **Status:** not built by CI at the time of writing, not tested on a phone. Not compiled locally.
+- **Menu:** Resume or Play episode, Add to My List (or change status, or remove), Download that one episode, Open anime, Share (title and AniList link), and, for a show in Continue watching, Remove from Continue watching (two taps; uses `Progress.removeEntry`, so it also deletes the show from the site history when signed in).
+- **Left out:** Shuffle, Play next and Add to queue have no anime meaning here. There is no "download all" (it would start a request for every episode at once).
+- **Status:** the menu built green as `e8c7118` (tag `MeguPhone-modern-50`). The remove row was added after that and was not built at the time of writing. No phone test recorded.
 
 ## Historical status snapshot (session 15; not a live status table)
 
@@ -326,3 +326,4 @@ Written after reading the inherited app's source pattern, which the plan said to
 - 2026-12-24, anime Replay step 2 (Replay page and Library card) pushed; see "Anime Replay" above. Step 1 had built green (`MeguPhone-modern-47`). Step 2 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-25, anime Replay step 3 (story cards and share picture) pushed; see "Anime Replay" above. Step 2 had built green (`MeguPhone-modern-48`). Step 3 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-25, anime hold menu pushed; see "Anime hold menu" above. Step 3 had built green (`MeguPhone-modern-49`). The menu was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
+- 2026-12-25, "Remove from Continue watching" added to the anime hold menu. The menu had built green (`MeguPhone-modern-50`); this change was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
