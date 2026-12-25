@@ -103,7 +103,17 @@ One file per month in the phone's time zone: `noBackupFilesDir/anime_stats/YYYY-
 - **18+ shows:** story cards and pictures are drawn from `WatchSummary.withoutAdult()`, which removes those shows and their time and episodes from the totals and days. The hour-of-day totals are not stored per show, so "watch most around" still includes them. Totals on a card can therefore be lower than on the page. With only 18+ shows watched there are no Play or Share rows, and tapping a headline card does nothing.
 - **Downloads:** the download record now keeps `isAdult`, so an 18+ show watched offline is still recognised. Downloads made before this change do not have it.
 - **For step 4:** reuse `AnimeStoryPage`, `withoutAdult()`, the overlay and `renderAnimeReplayPoster`; `ReplayPeriod.THIS_YEAR` already works with all of them.
-- **Status:** not built by CI at the time of writing, not tested on a phone. `ReplayStory.kt` was run on a computer; the screens and the picture drawing have not been compiled.
+- **Status:** built green by CI as `53a10a1` (tag `MeguPhone-modern-49`), no phone test recorded. `ReplayStory.kt` was also run on a computer.
+
+## Anime hold menu (25 December 2026)
+
+The owner asked for the lift-and-menu effect of holding a music card on anime cards too.
+
+- New: `megu/phone/ui/AnimeActionsMenu.kt` (`AnimeMenu`, `AnimeMenuHost`), built on the app's own `HeldContextMenu`.
+- Changed, marked "MeguAnimes change": `MainActivity.kt` (anime cards open it; hosts the menu). Rows that now respond to a hold: `AnimeSearchPage.kt`, `MyListPage.kt`, `AnimeReplayPage.kt` (top anime, completed), `AnimeDetailPage.kt` (related).
+- **Menu:** Resume or Play episode, Add to My List (or change status, or remove), Download that one episode, Open anime, Share (title and AniList link).
+- **Left out:** Shuffle, Play next and Add to queue have no anime meaning here. There is no "download all" (it would start a request for every episode at once) and no "remove from Continue watching" (it also deletes site history).
+- **Status:** not built by CI at the time of writing, not tested on a phone. Not compiled locally.
 
 ## Historical status snapshot (session 15; not a live status table)
 
@@ -315,3 +325,4 @@ Written after reading the inherited app's source pattern, which the plan said to
 - 2026-12-24, anime Replay step 1 (watch recorder) pushed; see "Anime Replay" above. Not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-24, anime Replay step 2 (Replay page and Library card) pushed; see "Anime Replay" above. Step 1 had built green (`MeguPhone-modern-47`). Step 2 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-25, anime Replay step 3 (story cards and share picture) pushed; see "Anime Replay" above. Step 2 had built green (`MeguPhone-modern-48`). Step 3 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
+- 2026-12-25, anime hold menu pushed; see "Anime hold menu" above. Step 3 had built green (`MeguPhone-modern-49`). The menu was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.

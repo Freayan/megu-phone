@@ -68,6 +68,7 @@ import com.megu.phone.data.topStudios
 import com.megu.phone.data.withoutAdult
 import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.ui.components.PAGE_GUTTER
+import com.music.bitchord.ui.components.longPressMenuClickable
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.player.MeshGradientBackground
@@ -582,12 +583,23 @@ private fun ChartRow(
     detail: String,
     ink: Color,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     art: @Composable () -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null) {
+                    Modifier.longPressMenuClickable(
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                        liftPadding = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -653,6 +665,7 @@ private fun AnimeChart(shows: List<AnimeWatch>, ink: Color, onOpenAnime: (id: In
                 ).joinToString(" · "),
                 ink = ink,
                 onClick = { onOpenAnime(show.id, show.title) },
+                onLongClick = { AnimeMenu.open(show.id, show.title, show.cover) },
             ) { Poster(show.cover, show.title, 40, 56) }
         }
     }
@@ -685,7 +698,12 @@ private fun Completed(shows: List<AnimeWatch>, ink: Color, onOpenAnime: (id: Int
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(shows.sortedByDescending { it.completed }, key = { it.id }) { show ->
-                Column(Modifier.width(96.dp).clickable { onOpenAnime(show.id, show.title) }) {
+                Column(
+                    Modifier.width(96.dp).longPressMenuClickable(
+                        onClick = { onOpenAnime(show.id, show.title) },
+                        onLongClick = { AnimeMenu.open(show.id, show.title, show.cover) },
+                    ),
+                ) {
                     Poster(show.cover, show.title, 96, 144)
                     Spacer(Modifier.height(6.dp))
                     Text(

@@ -257,6 +257,7 @@ private fun AnimeDetailContent(
                                 ).joinToString(" • "),
                                 imageUrl = related.cover,
                                 onClick = { onOpenAnime(related.id, related.title) },
+                                onLongClick = { AnimeMenu.open(related.id, related.title, related.cover) },
                             )
                         }
                     }
@@ -516,11 +517,12 @@ private fun PosterCard(
     subtitle: String,
     imageUrl: String?,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .width(SHELF_CARD_WIDTH)
-            .longPressMenuClickable(onClick = onClick, onLongClick = null),
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Box(
             modifier = Modifier

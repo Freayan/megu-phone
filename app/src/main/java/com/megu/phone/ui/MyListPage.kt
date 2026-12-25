@@ -106,6 +106,7 @@ fun MyListPage(
                         entry.score?.takeIf { it > 0 }?.let { "\u2605 ${scoreText(it)}" },
                     ).joinToString(" \u2022 "),
                     onClick = { onOpenAnime(entry.id, entry.title) },
+                    onLongClick = { AnimeMenu.open(entry.id, entry.title, entry.cover) },
                 )
             }
         }

@@ -39,6 +39,7 @@ import com.megu.phone.data.meta
 import com.megu.phone.data.prettyStatus
 import com.megu.phone.data.scoreText
 import com.music.bitchord.ui.components.PAGE_GUTTER
+import com.music.bitchord.ui.components.longPressMenuClickable
 import com.music.bitchord.ui.components.thumbnailBorder
 import kotlinx.coroutines.delay
 import kotlin.coroutines.cancellation.CancellationException
@@ -181,6 +182,7 @@ private fun AnimeResultRow(anime: Anime, onClick: () -> Unit) {
             anime.score?.takeIf { it > 0 }?.let { "\u2605 ${scoreText(it)}" },
         ).joinToString(" \u2022 "),
         onClick = onClick,
+        onLongClick = { AnimeMenu.open(anime.id, anime.title, anime.cover ?: anime.banner) },
     )
 }
 
@@ -192,11 +194,17 @@ internal fun AnimePosterRow(
     facts: String,
     status: String,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            // MeguAnimes change: holding a row lifts it into the anime menu.
+            .longPressMenuClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+            )
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -79,6 +79,8 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import com.megu.phone.MeguMusic // MeguAnimes change
 import com.megu.phone.ui.AnimeDetailPage // MeguAnimes change
+import com.megu.phone.ui.AnimeMenu // MeguAnimes change
+import com.megu.phone.ui.AnimeMenuHost // MeguAnimes change
 import com.megu.phone.ui.AnimeReplayOverlay // MeguAnimes change
 import com.megu.phone.ui.AnimeReplayPage // MeguAnimes change
 import com.megu.phone.ui.AnimeReplayShow // MeguAnimes change
@@ -2247,7 +2249,10 @@ private fun BitChordApp(
     val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
         val id = item.browseId
         val type = id?.let { viewModel.browseTypeOf(it) }
-        if (id != null && type != BrowseType.ARTIST) {
+        val animeId = AnimeShelf.idOf(item) // MeguAnimes change: an anime card has its own menu
+        if (animeId != null) {
+            AnimeMenu.open(animeId, item.title, item.thumbnailUrl)
+        } else if (id != null && type != BrowseType.ARTIST) {
             openBrowseMenu(
                 BrowseTarget(
                     browseId = id,
@@ -2291,8 +2296,10 @@ private fun BitChordApp(
      * opens a page offers the album / playlist one.
      */
     val onShelfLongPress: (ShelfItem) -> Unit = { item ->
-        // MeguAnimes change: an anime card has no menu yet, and is not an album to open one for.
-        if (!AnimeShelf.isAnime(item)) {
+        // MeguAnimes change: an anime card is not a track; [onBrowseLongPress] gives it its own menu.
+        if (AnimeShelf.isAnime(item)) {
+            onBrowseLongPress(item)
+        } else {
             val song = shelfSong(item)
             if (song != null) openSongMenu(song) else onBrowseLongPress(item)
         }
@@ -5973,6 +5980,11 @@ private fun BitChordApp(
             ) { target ->
                 browseMenuBody(target)
             }
+            // MeguAnimes change: the menu a held anime card lifts into.
+            AnimeMenuHost(
+                hazeState = hazeState,
+                onOpenAnime = { id, title -> navigator.push(AppRoute.Anime(id, title)) },
+            )
             // A tap on a ⋯ — the release page's own — hangs the menu off it.
             IosMenuPopover(
                 item = browseActions?.takeIf { browseMenuOrigin == null && !browseRenameInSheet },
