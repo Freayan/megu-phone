@@ -10,8 +10,8 @@ import okhttp3.Response
  *
  * Always (when the build has a key): "X-Megu-App: <MEGU_APP_KEY>".
  *
- * Only when Settings > Additional Settings > "Site compatibility mode" is on, and only
- * with the site owner's agreement: the headers the website's own player would send
+ * MeguAnimes change: only when "Site compatibility mode" (now in the hidden developer settings)
+ * is on, and only with the site owner's agreement: the headers the website's own player would send
  * (Origin, Referer, Sec-Fetch-*, Accept-Language). The User-Agent stays the honest
  * "MeguAnimes/<version>" either way.
  *

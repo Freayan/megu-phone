@@ -112,7 +112,7 @@ One file per month in the phone's time zone: `noBackupFilesDir/anime_stats/YYYY-
 - **When it shows:** December only (same rule as the music year story), and only when this year has non-18+ watching. It disappears on 1 January.
 - **Cards:** opener, time, busiest day, watch clock, genre, studio, number-one reveal, top five, months (needs two months), completed, summary. 12 s each; tap left or right, hold to pause. Animated with `ReplayYearMotion.kt`.
 - **Sharing:** each card's share button opens the step 3 sheet with the nearest Replay picture (`AnimeYearCard.share`), so the picture is not a copy of the animated card.
-- **No soundtrack**, unlike the music year story.
+- **Soundtrack:** added on 26 December, see "Recap music and developer settings" below.
 - **Status:** not built by CI at the time of writing, not tested on a phone. `YearRecap.kt` was run on a computer; the screens have not been compiled.
 
 ## Anime hold menu (25 December 2026)
@@ -124,6 +124,22 @@ The owner asked for the lift-and-menu effect of holding a music card on anime ca
 - **Menu:** Resume or Play episode, Add to My List (or change status, or remove), Download that one episode, Open anime, Share (title and AniList link), and, for a show in Continue watching, Remove from Continue watching (two taps; uses `Progress.removeEntry`, so it also deletes the show from the site history when signed in).
 - **Left out:** Shuffle, Play next and Add to queue have no anime meaning here. There is no "download all" (it would start a request for every episode at once).
 - **Status:** the menu built green as `e8c7118` (tag `MeguPhone-modern-50`). The remove row, added after that, built green as `196f639` (tag `MeguPhone-modern-51`). No phone test recorded.
+
+## Recap music and developer settings (26 December 2026)
+
+**Music.** The December recap plays openings of the five most watched non-18+ shows: numbers five to two on the cards before the reveal, then number one from the moment it is named to the end.
+
+- New: `data/ThemeSongLogic.kt` (the AnimeThemes question, reading the answer, which song each card gets; plain Kotlin), `data/ThemeSongs.kt` (asks and remembers), `ui/AnimeYearMusic.kt` (plays through the music Replay's `YearClipPlayer`, which was not changed). `AnimeYearStories.kt` shows the song name and a mute button (remembered).
+- **Source:** AnimeThemes GraphQL, `https://rs.animethemes.moe/graphql`, `filterAnimeByExternalSite(site: ANILIST)`. The old `api.animethemes.moe` REST API is retired. Only the shows' AniList ids are sent. The app sends its own `User-Agent` (their server refuses requests without one); never disguise it. Their terms allow non-commercial use only and forbid getting round access limits.
+- The query was written from their public server source (`AnimeThemes/animethemes-server-rust`). **It had not been run against the live site** when written (no network access to it).
+- Other apps' music is paused while a song is audible. Offline or not found: that part is silent.
+
+**Developer settings (hidden).** Tap "MeguAnimes <version>" at the bottom of Settings seven times. After that a "Developer settings" row also shows on the MeguAnimes settings page, until "Hide developer settings" is used.
+
+- New: `ui/MeguDeveloperPage.kt`, `data/SampleYear.kt` (made-up year for trying the recap; never saved). Route `AppRoute.MeguDeveloper`.
+- Holds: recap preview (own watching or sample year, any month), opening-song check with play buttons and error text, forget saved songs, and **Site compatibility mode**, which moved here from the MeguAnimes settings page. It still defaults to on.
+- Changed, marked "MeguAnimes change": `SettingsSheet.kt`, `MainActivity.kt`, `AppNavigator.kt`, `AppSettings.kt`, `MeguHeaders.kt` (comment), `MeguAnimesScreen.kt`, `AnimeYearStories.kt`.
+- **Status:** not built by CI at the time of writing, not tested on a phone. The plain Kotlin was run on a computer; the screens have not been compiled.
 
 ## Historical status snapshot (session 15; not a live status table)
 
@@ -338,3 +354,4 @@ Written after reading the inherited app's source pattern, which the plan said to
 - 2026-12-25, anime hold menu pushed; see "Anime hold menu" above. Step 3 had built green (`MeguPhone-modern-49`). The menu was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-25, "Remove from Continue watching" added to the anime hold menu. The menu had built green (`MeguPhone-modern-50`); this change was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
 - 2026-12-25, anime Replay step 4 (December year recap) pushed; see "Step 4" under "Anime Replay". All four steps are now written. Step 4 was not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.
+- 2026-12-26, recap music and hidden developer settings pushed; see "Recap music and developer settings". Step 4 had built green (`MeguPhone-modern-52`). These changes were not built or tested on a phone at the time of writing. The release signing warning (`docs/REQUIRES-ATTENTION.md`) is still open; no key or signing setting was touched.

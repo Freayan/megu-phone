@@ -23,7 +23,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +55,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -63,7 +67,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.megu.phone.data.AnimeStoryPage
 import com.megu.phone.data.AnimeYearCard
+import com.megu.phone.data.AppSettings as MeguSettings
 import com.megu.phone.data.ReplayRank
+import com.megu.phone.data.ThemeSong
 import com.megu.phone.data.WatchSummary
 import com.megu.phone.data.busiestDay
 import com.megu.phone.data.daysWatched
@@ -109,6 +115,7 @@ import java.util.Locale
 
 /*
  * MeguAnimes change: the December year recap, the anime version of the music Replay's year story.
+ * Its music is in AnimeYearMusic.kt.
  * It moves with that story's own toolkit (ReplayYearMotion) and is shared through the anime
  * Replay's share sheet. Like everything shareable it leaves 18+ shows out. New file.
  */
@@ -123,12 +130,18 @@ object AnimeYear {
     var isOpen by mutableStateOf(false)
         private set
 
-    fun open() {
+    /** Made-up watching from the developer page, to try the recap with; null for the real year. */
+    var sample by mutableStateOf<WatchSummary?>(null)
+        private set
+
+    fun open(sample: WatchSummary? = null) {
+        this.sample = sample
         isOpen = true
     }
 
     fun close() {
         isOpen = false
+        sample = null
     }
 }
 
@@ -160,7 +173,8 @@ fun AnimeYearButton(modifier: Modifier = Modifier) {
 @Composable
 fun AnimeYearOverlay() {
     if (!AnimeYear.isOpen) return
-    val everything = rememberWatch(ReplayPeriod.THIS_YEAR)
+    val real = rememberWatch(ReplayPeriod.THIS_YEAR)
+    val everything = AnimeYear.sample ?: real
     val summary = remember(everything) { everything?.withoutAdult() } ?: return
     if (summary.isEmpty) {
         LaunchedEffect(Unit) { AnimeYear.close() }
@@ -215,6 +229,12 @@ private fun YearStories(
 
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val clock = remember(elapsed, reduceMotion) { SlideClock({ elapsed.floatValue }, reduceMotion) }
+    // The music waits on the reveal card until the number one is on screen.
+    val revealed by remember(elapsed, reduceMotion) {
+        derivedStateOf { reduceMotion || elapsed.floatValue >= REVEAL_AT }
+    }
+    val muted = MeguSettings.recapMuted
+    val song = yearMusic(summary, cards, index, revealed, holding = held || paused, muted = muted)
     val palette = rememberArtworkColors(summary.storyCover(card.share)).rotated(card.ordinal * 33f)
 
     Box(
@@ -269,7 +289,7 @@ private fun YearStories(
                 // Keyed, so each card's animations start from nothing.
                 key(card) {
                     CompositionLocalProvider(LocalSlideClock provides clock) {
-                        YearCard(card, summary, onShare)
+                        YearCard(card, summary, song, muted, onShare)
                     }
                 }
                 YearTop(cards.size, index, elapsed, onClose)
@@ -291,7 +311,13 @@ private fun YearTop(count: Int, current: Int, elapsed: FloatState, onClose: () -
 }
 
 @Composable
-private fun YearCard(card: AnimeYearCard, summary: WatchSummary, onShare: (AnimeStoryPage) -> Unit) {
+private fun YearCard(
+    card: AnimeYearCard,
+    summary: WatchSummary,
+    song: ThemeSong?,
+    muted: Boolean,
+    onShare: (AnimeStoryPage) -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -313,23 +339,53 @@ private fun YearCard(card: AnimeYearCard, summary: WatchSummary, onShare: (Anime
                 AnimeYearCard.SUMMARY -> Summary(summary)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.18f))
-                    .clickable { onShare(card.share) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.IosShare,
-                    contentDescription = "Share this card",
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp),
-                )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).padding(end = 10.dp)) {
+                if (song != null) SongPill(song)
             }
+            RoundButton(
+                icon = if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                label = if (muted) "Turn music on" else "Turn music off",
+            ) { MeguSettings.changeRecapMuted(!muted) }
+            Spacer(Modifier.width(10.dp))
+            RoundButton(Icons.Rounded.IosShare, "Share this card") { onShare(card.share) }
         }
+    }
+}
+
+@Composable
+private fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.18f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(imageVector = icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** The name of the opening being heard. */
+@Composable
+private fun SongPill(song: ThemeSong) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.35f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = if (song.artist.isEmpty()) song.title else "${song.title} · ${song.artist}",
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

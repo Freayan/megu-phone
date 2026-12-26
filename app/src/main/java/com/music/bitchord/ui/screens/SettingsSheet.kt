@@ -14,6 +14,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import android.os.SystemClock // MeguAnimes change
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -138,6 +139,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.music.bitchord.AppIcon
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener // MeguAnimes change
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
@@ -227,6 +229,8 @@ fun SettingsScreen(
     onConfirmFixedVolume: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    /** MeguAnimes change: opens the hidden developer settings (seven taps on the version). */
+    onOpenDeveloper: () -> Unit = {},
     /**
      * The category this page is, or null for the main page — which lists the
      * categories rather than their rows, until something is typed into its
@@ -2154,6 +2158,24 @@ fun SettingsScreen(
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
+        // MeguAnimes change: seven taps on the version, each soon after the last, open the hidden
+        // developer settings.
+        var versionTaps by remember { mutableStateOf(0) }
+        var lastVersionTap by remember { mutableStateOf(0L) }
+        val onVersionTap = LinkInteractionListener {
+            val now = SystemClock.uptimeMillis()
+            versionTaps = if (now - lastVersionTap < 2_000L) versionTaps + 1 else 1
+            lastVersionTap = now
+            if (versionTaps in 4..6) {
+                Toast.makeText(context, "${7 - versionTaps} more", Toast.LENGTH_SHORT).show()
+            }
+            if (versionTaps >= 7) {
+                versionTaps = 0
+                com.megu.phone.data.AppSettings.changeDeveloperUnlocked(true)
+                onOpenDeveloper()
+            }
+        }
+        val versionColor = MaterialTheme.colorScheme.onSurfaceVariant
         Text(
             text = buildAnnotatedString {
                 // MeguAnimes change (step 6): while music is hidden the footer is MeguAnimes' own, laid out like
@@ -2166,7 +2188,12 @@ fun SettingsScreen(
                     ),
                 )
                 if (MeguMusic.HIDE) {
-                    append("MeguAnimes $version  ")
+                    // MeguAnimes change: looks like plain text; it is where the developer taps go.
+                    val versionStyle = TextLinkStyles(style = SpanStyle(color = versionColor))
+                    withLink(LinkAnnotation.Clickable("version", versionStyle, onVersionTap)) {
+                        append("MeguAnimes $version")
+                    }
+                    append("  ")
                     withLink(LinkAnnotation.Url("https://discord.gg/meguanime", linkStyles)) {
                         append("Discord")
                     }

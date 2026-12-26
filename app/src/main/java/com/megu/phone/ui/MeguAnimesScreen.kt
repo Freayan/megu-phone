@@ -18,7 +18,6 @@ import com.megu.phone.data.MyList
 import com.megu.phone.data.Progress
 import com.megu.phone.data.Sync
 import com.megu.phone.data.SyncPhase
-import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.screens.DestructiveRow
 import com.music.bitchord.ui.screens.RowDivider
 import com.music.bitchord.ui.screens.SettingsGroup
@@ -39,6 +38,8 @@ fun MeguAnimesScreen(
     onOpenList: (String?) -> Unit = {},
     /** Starts the sign-in page ([com.music.bitchord.ui.navigation.AppRoute.MeguSignIn]). */
     onSignIn: () -> Unit = {},
+    /** MeguAnimes change: opens the hidden developer settings, once they have been found. */
+    onOpenDeveloper: () -> Unit = {},
 ) {
     // Reading the versions makes this page redraw when the list or the progress changes.
     val listVersion = MyList.version
@@ -111,20 +112,12 @@ fun MeguAnimesScreen(
             )
         }
 
-        SettingsGroup(
-            header = "Additional settings",
-            footer = "Also sends the website's own headers to meguanime.com, which the site owner agreed to. Turn it off if videos or lists stop loading.",
-        ) {
-            SettingsRow(
-                title = "Site compatibility",
-                trailing = {
-                    IosSwitch(
-                        checked = AppSettings.siteCompat,
-                        onCheckedChange = { AppSettings.changeSiteCompat(it) },
-                    )
-                },
-                onClick = { AppSettings.changeSiteCompat(!AppSettings.siteCompat) },
-            )
+        // MeguAnimes change: "Site compatibility" moved into the developer settings, which are
+        // hidden until the version at the bottom of Settings has been tapped seven times.
+        if (AppSettings.developerUnlocked) {
+            SettingsGroup {
+                SettingsRow(title = "Developer settings", onClick = onOpenDeveloper)
+            }
         }
     }
 }

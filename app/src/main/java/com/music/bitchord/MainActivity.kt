@@ -89,6 +89,7 @@ import com.megu.phone.ui.AnimeYearOverlay // MeguAnimes change
 import com.megu.phone.ui.AnimeSearchPage // MeguAnimes change
 import com.megu.phone.ui.AnimeShelf // MeguAnimes change
 import com.megu.phone.ui.MeguAnimesScreen // MeguAnimes change
+import com.megu.phone.ui.MeguDeveloperPage // MeguAnimes change
 import com.megu.phone.ui.MeguDownloadsPage // MeguAnimes change
 import com.megu.phone.ui.MeguSignInPage // MeguAnimes change
 import com.megu.phone.ui.MyListPage // MeguAnimes change
@@ -3289,6 +3290,13 @@ private fun BitChordApp(
                                     contentPadding = listPadding,
                                     onOpenList = { navigator.push(AppRoute.MeguList(it)) },
                                     onSignIn = { navigator.push(AppRoute.MeguSignIn) },
+                                    onOpenDeveloper = { navigator.push(AppRoute.MeguDeveloper) },
+                                )
+                            } else if (pageRoute == AppRoute.MeguDeveloper) {
+                                // MeguAnimes change: the hidden developer settings.
+                                MeguDeveloperPage(
+                                    contentPadding = listPadding,
+                                    onHide = { navigator.pop() },
                                 )
                             } else if (pageRoute == AppRoute.MeguSignIn) {
                                 // MeguAnimes change: sign in with the code typed on meguanime.com/tv.
@@ -3513,6 +3521,7 @@ private fun BitChordApp(
                                     onEditProxy = { showProxyEditor = true },
                                     onConfirmBitPerfect = { confirmBitPerfect = it },
                                     onConfirmFixedVolume = { confirmFixedVolume = true },
+                                    onOpenDeveloper = { navigator.push(AppRoute.MeguDeveloper) }, // MeguAnimes change
                                     contentPadding = listPadding,
                                 )
                             } else if (page != null) {
@@ -4286,6 +4295,7 @@ private fun BitChordApp(
                             is AppRoute.MeguList -> "My List" // MeguAnimes change
                             AppRoute.MeguSignIn -> "Sign in" // MeguAnimes change
                             AppRoute.MeguDownloads -> "Downloads" // MeguAnimes change
+                            AppRoute.MeguDeveloper -> "Developer settings" // MeguAnimes change
                             AppRoute.AnimeReplay -> "Replay" // MeguAnimes change
                             AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                             AppRoute.Sources -> stringResource(R.string.sources)

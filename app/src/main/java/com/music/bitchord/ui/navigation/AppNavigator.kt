@@ -63,6 +63,9 @@ sealed interface AppRoute {
     /** MeguAnimes change: the downloaded and downloading episodes, opened from the top of My List. */
     data object MeguDownloads : AppRoute
 
+    /** MeguAnimes change: the hidden developer settings. */
+    data object MeguDeveloper : AppRoute
+
     /** MeguAnimes change: the anime Replay, opened from the card at the top of the Library tab. */
     data object AnimeReplay : AppRoute
 

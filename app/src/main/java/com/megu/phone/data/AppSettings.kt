@@ -122,6 +122,14 @@ object AppSettings {
     var bitchordHaptics by mutableStateOf(true)
         private set
 
+    /** MeguAnimes change: the December recap's music was muted with its speaker button. */
+    var recapMuted by mutableStateOf(false)
+        private set
+
+    /** MeguAnimes change: the hidden developer settings have been found (seven taps on the version). */
+    var developerUnlocked by mutableStateOf(false)
+        private set
+
     // The accent colours of earlier versions, in their old order.
     private val legacyAccents = listOf("sakura", "sky", "mint", "amber", "lilac")
 
@@ -148,6 +156,8 @@ object AppSettings {
         discordShowButton = p.getBoolean("discord_button", true)
         siteCompat = p.getBoolean("site_compat", true)
         siteCompatActive = siteCompat
+        recapMuted = p.getBoolean("recap_muted", false) // MeguAnimes change
+        developerUnlocked = p.getBoolean("dev_unlocked", false) // MeguAnimes change
         experimentalPlayer = p.getBoolean("experimental_player", true) // MeguAnimes change: default on (was off)
         bitchordUi = p.getBoolean("dev_bitchord_ui", false)
         reduceAnimation = p.getBoolean("dev_reduce_animation", false)
@@ -175,6 +185,18 @@ object AppSettings {
         bitchordHaptics = value
         // MeguAnimes change: see the note in init(); no write to HapticsSettings from here.
         prefs?.edit()?.putBoolean("dev_haptics", value)?.apply()
+    }
+
+    /** MeguAnimes change. */
+    fun changeRecapMuted(value: Boolean) {
+        recapMuted = value
+        prefs?.edit()?.putBoolean("recap_muted", value)?.apply()
+    }
+
+    /** MeguAnimes change. */
+    fun changeDeveloperUnlocked(value: Boolean) {
+        developerUnlocked = value
+        prefs?.edit()?.putBoolean("dev_unlocked", value)?.apply()
     }
 
     fun changeAmoled(value: Boolean) {
